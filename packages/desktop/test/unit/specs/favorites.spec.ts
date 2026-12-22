@@ -8,6 +8,7 @@ import {
 } from '@/features/favorites/model'
 import { useFavoritesStore } from '@/features/favorites/store'
 import { loadFavoriteFolder } from '@/features/favorites/fsTree'
+import { resolveFileSideBarToggle } from '@/features/favorites/sideBarToggle'
 import windowsKeybindings from '../../../src/main/keyboard/keybindingsWindows'
 import linuxKeybindings from '../../../src/main/keyboard/keybindingsLinux'
 import darwinKeybindings from '../../../src/main/keyboard/keybindingsDarwin'
@@ -174,5 +175,33 @@ describe('favorite folder browsing', () => {
     expect(folder.folders).toHaveLength(2)
     expect(folder.files.map(item => item.name)).toEqual(['README.md'])
     expect(folder.files[0]).toEqual(expect.objectContaining({ pathname: 'D:\\notes\\README.md', isMarkdown: true }))
+  })
+})
+
+describe('sidebar and favorites view switching', () => {
+  it('keeps Ctrl+J bound to the file tree and uses the star button path for Favorites', () => {
+    // Ctrl+J from Favorites returns to the files view instead of hiding it.
+    expect(resolveFileSideBarToggle(true, 'favorites')).toEqual({
+      rightColumn: 'files',
+      showSideBar: true
+    })
+
+    // Ctrl+J from Search also returns to the original files tree.
+    expect(resolveFileSideBarToggle(true, 'search')).toEqual({
+      rightColumn: 'files',
+      showSideBar: true
+    })
+
+    // The next Ctrl+J performs the original Files-sidebar hide.
+    expect(resolveFileSideBarToggle(true, 'files')).toEqual({
+      rightColumn: 'files',
+      showSideBar: false
+    })
+
+    // Ctrl+J while hidden always restores the files tree, regardless of the remembered view.
+    expect(resolveFileSideBarToggle(false, 'favorites')).toEqual({
+      rightColumn: 'files',
+      showSideBar: true
+    })
   })
 })

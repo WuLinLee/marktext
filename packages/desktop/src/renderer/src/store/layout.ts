@@ -4,6 +4,7 @@ import bus from '../bus'
 import { usePreferencesStore } from './preferences'
 import type { WindowLayoutState } from '@shared/types/applicationState'
 import { createDefaultLayout } from '@shared/applicationState/defaults'
+import { resolveFileSideBarToggle } from '../features/favorites/sideBarToggle'
 
 interface LayoutPartial {
   rightColumn?: string
@@ -67,8 +68,11 @@ export const useLayoutStore = defineStore('layout', () => {
 
   function TOGGLE_LAYOUT_ENTRY(entryName: 'showSideBar' | 'showTabBar' | 'showToc' | 'showFavorites'): void {
     if (entryName === 'showToc') outlineVisible.value = !outlineVisible.value
-    else if (entryName === 'showSideBar') showSideBar.value = !showSideBar.value
-    else if (entryName === 'showTabBar') showTabBar.value = !showTabBar.value
+    else if (entryName === 'showSideBar') {
+      const next = resolveFileSideBarToggle(showSideBar.value, rightColumn.value)
+      rightColumn.value = next.rightColumn
+      showSideBar.value = next.showSideBar
+    } else if (entryName === 'showTabBar') showTabBar.value = !showTabBar.value
     else if (rightColumn.value === 'favorites') rightColumn.value = 'files'
     else {
       rightColumn.value = 'favorites'
