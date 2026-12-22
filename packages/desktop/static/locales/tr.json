@@ -117,6 +117,7 @@
     "view": {
       "view": "Görünüm",
       "toggleSidebar": "Kenar Çubuğunu Aç/Kapat",
+      "toggleFavorites": "Sık kullanılanlar çubuğunu aç veya kapat",
       "toggleTabbar": "Sekme Çubuğunu Aç/Kapat",
       "commandPalette": "Komut Paleti",
       "sourceCodeMode": "Kaynak Kod Modu",
@@ -268,6 +269,14 @@
       "title": "İçindekiler",
       "expandAll": "Tümünü genişlet",
       "collapseAll": "Tümünü daralt"
+    },
+    "favorites": {
+      "title": "Sık kullanılanlar",
+      "empty": "Henüz sık kullanılan öğe yok",
+      "hint": "Buraya sabitlemek için dosya ağacındaki bir dosya veya klasörün yanındaki yıldıza tıklayın.",
+      "add": "Sık kullanılanlara ekle",
+      "remove": "Sık kullanılanlardan kaldır",
+      "missing": "Öğe bulunamadı"
     },
     "icons": {
       "files": "Dosyalar",
@@ -885,6 +894,7 @@
       "toggleTypewriterMode": "Daktilo Modunu Aç/Kapat",
       "toggleFocusMode": "Odak Modunu Aç/Kapat",
       "toggleSidebar": "Kenar Çubuğunu Aç/Kapat",
+      "toggleFavorites": "Sık kullanılanlar çubuğunu aç veya kapat",
       "outlineCollapseAll": "İçindekiler: Tümünü daralt",
       "outlineExpandAll": "İçindekiler: Tümünü genişlet",
       "toggleToc": "İçindekileri Aç/Kapat",

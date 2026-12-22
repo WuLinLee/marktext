@@ -117,6 +117,7 @@
     "view": {
       "view": "보기",
       "toggleSidebar": "사이드바 토글",
+      "toggleFavorites": "즐겨찾기 표시줄 전환",
       "toggleTabbar": "탭바 토글",
       "commandPalette": "명령 팔레트",
       "sourceCodeMode": "소스 코드 모드",
@@ -268,6 +269,14 @@
       "title": "목차",
       "expandAll": "모두 펼치기",
       "collapseAll": "모두 접기"
+    },
+    "favorites": {
+      "title": "즐겨찾기",
+      "empty": "아직 즐겨찾기가 없습니다",
+      "hint": "파일 트리에서 파일이나 폴더 옆의 별표를 클릭하여 여기에 고정하세요.",
+      "add": "즐겨찾기에 추가",
+      "remove": "즐겨찾기에서 제거",
+      "missing": "항목을 찾을 수 없습니다"
     },
     "icons": {
       "files": "파일",
@@ -885,6 +894,7 @@
       "toggleTypewriterMode": "타자기 모드 토글",
       "toggleFocusMode": "집중 모드 토글",
       "toggleSidebar": "사이드바 토글",
+      "toggleFavorites": "즐겨찾기 표시줄 전환",
       "outlineCollapseAll": "목차: 모두 접기",
       "outlineExpandAll": "목차: 모두 펼치기",
       "toggleToc": "목차 토글",

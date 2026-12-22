@@ -117,6 +117,7 @@
     "view": {
       "view": "表示",
       "toggleSidebar": "サイドバーの切り替え",
+      "toggleFavorites": "お気に入りバーを切り替え",
       "toggleTabbar": "タブバーの切り替え",
       "commandPalette": "コマンドパレット",
       "sourceCodeMode": "ソースコードモード",
@@ -268,6 +269,14 @@
       "title": "目次",
       "expandAll": "すべて展開",
       "collapseAll": "すべて折りたたむ"
+    },
+    "favorites": {
+      "title": "お気に入り",
+      "empty": "お気に入りはまだありません",
+      "hint": "ファイルツリーのファイルまたはフォルダーの横にある星をクリックすると、ここに固定できます。",
+      "add": "お気に入りに追加",
+      "remove": "お気に入りから削除",
+      "missing": "項目が見つかりません"
     },
     "icons": {
       "files": "ファイル",
@@ -885,6 +894,7 @@
       "toggleTypewriterMode": "タイプライターモードの切り替え",
       "toggleFocusMode": "フォーカスモードの切り替え",
       "toggleSidebar": "サイドバーの切り替え",
+      "toggleFavorites": "お気に入りバーを切り替え",
       "outlineCollapseAll": "目次：すべて折りたたむ",
       "outlineExpandAll": "目次：すべて展開",
       "toggleToc": "目次の切り替え",

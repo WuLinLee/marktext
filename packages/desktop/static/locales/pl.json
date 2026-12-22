@@ -117,6 +117,7 @@
     "view": {
       "view": "Widok",
       "toggleSidebar": "Przełącz pasek boczny",
+      "toggleFavorites": "Przełącz pasek ulubionych",
       "toggleTabbar": "Przełącz pasek kart",
       "commandPalette": "Paleta poleceń",
       "sourceCodeMode": "Tryb kodu źródłowego",
@@ -268,6 +269,14 @@
       "title": "Spis treści",
       "expandAll": "Rozwiń wszystko",
       "collapseAll": "Zwiń wszystko"
+    },
+    "favorites": {
+      "title": "Ulubione",
+      "empty": "Brak ulubionych",
+      "hint": "Kliknij gwiazdkę obok pliku lub folderu w drzewie plików, aby przypiąć go tutaj.",
+      "add": "Dodaj do ulubionych",
+      "remove": "Usuń z ulubionych",
+      "missing": "Nie znaleziono elementu"
     },
     "icons": {
       "files": "Pliki",
@@ -885,6 +894,7 @@
       "toggleTypewriterMode": "Przełącz tryb maszyny do pisania",
       "toggleFocusMode": "Przełącz tryb skupienia",
       "toggleSidebar": "Przełącz pasek boczny",
+      "toggleFavorites": "Przełącz pasek ulubionych",
       "outlineCollapseAll": "Konspekt: zwiń wszystko",
       "outlineExpandAll": "Konspekt: rozwiń wszystko",
       "toggleToc": "Przełącz spis treści",

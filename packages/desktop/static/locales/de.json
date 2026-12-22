@@ -117,6 +117,7 @@
     "view": {
       "view": "Ansicht",
       "toggleSidebar": "Seitenleiste umschalten",
+      "toggleFavorites": "Favoritenleiste umschalten",
       "toggleTabbar": "Tab-Leiste umschalten",
       "commandPalette": "Befehlspalette",
       "sourceCodeMode": "Quellcode-Modus",
@@ -268,6 +269,14 @@
       "title": "Inhaltsverzeichnis",
       "expandAll": "Alle ausklappen",
       "collapseAll": "Alle einklappen"
+    },
+    "favorites": {
+      "title": "Favoriten",
+      "empty": "Noch keine Favoriten",
+      "hint": "Klicken Sie auf den Stern neben einer Datei oder einem Ordner im Dateibaum, um sie hier anzuheften.",
+      "add": "Zu Favoriten hinzufügen",
+      "remove": "Aus Favoriten entfernen",
+      "missing": "Element nicht gefunden"
     },
     "icons": {
       "files": "Dateien",
@@ -885,6 +894,7 @@
       "toggleTypewriterMode": "Schreibmaschinen-Modus umschalten",
       "toggleFocusMode": "Fokus-Modus umschalten",
       "toggleSidebar": "Seitenleiste umschalten",
+      "toggleFavorites": "Favoritenleiste umschalten",
       "outlineCollapseAll": "Inhaltsverzeichnis: Alle einklappen",
       "outlineExpandAll": "Inhaltsverzeichnis: Alle ausklappen",
       "toggleToc": "Inhaltsverzeichnis umschalten",

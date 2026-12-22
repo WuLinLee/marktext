@@ -117,6 +117,7 @@
     "view": {
       "view": "Affichage",
       "toggleSidebar": "Basculer la barre latérale",
+      "toggleFavorites": "Afficher ou masquer la barre des favoris",
       "toggleTabbar": "Basculer la barre d'onglets",
       "commandPalette": "Palette de commandes",
       "sourceCodeMode": "Mode code source",
@@ -268,6 +269,14 @@
       "title": "Table des matières",
       "expandAll": "Tout développer",
       "collapseAll": "Tout réduire"
+    },
+    "favorites": {
+      "title": "Favoris",
+      "empty": "Aucun favori pour le moment",
+      "hint": "Cliquez sur l’étoile à côté d’un fichier ou d’un dossier dans l’arborescence pour l’épingler ici.",
+      "add": "Ajouter aux favoris",
+      "remove": "Retirer des favoris",
+      "missing": "Élément introuvable"
     },
     "icons": {
       "files": "Fichiers",
@@ -885,6 +894,7 @@
       "toggleTypewriterMode": "Basculer le mode machine à écrire",
       "toggleFocusMode": "Basculer le mode focus",
       "toggleSidebar": "Basculer la barre latérale",
+      "toggleFavorites": "Afficher ou masquer la barre des favoris",
       "outlineCollapseAll": "Table des matières: Tout réduire",
       "outlineExpandAll": "Table des matières: Tout développer",
       "toggleToc": "Basculer la table des matières",

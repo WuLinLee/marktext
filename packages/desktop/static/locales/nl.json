@@ -117,6 +117,7 @@
     "view": {
       "view": "Weergave",
       "toggleSidebar": "Zijbalk in-/uitschakelen",
+      "toggleFavorites": "Favorietenbalk in- of uitschakelen",
       "toggleTabbar": "Tabbalk in-/uitschakelen",
       "commandPalette": "Opdrachtpalet",
       "sourceCodeMode": "Broncodeweergave",
@@ -268,6 +269,14 @@
       "title": "Inhoudsopgave",
       "expandAll": "Alles uitklappen",
       "collapseAll": "Alles inklappen"
+    },
+    "favorites": {
+      "title": "Favorieten",
+      "empty": "Nog geen favorieten",
+      "hint": "Klik op de ster naast een bestand of map in de bestandsboom om het hier vast te zetten.",
+      "add": "Toevoegen aan favorieten",
+      "remove": "Verwijderen uit favorieten",
+      "missing": "Item niet gevonden"
     },
     "icons": {
       "files": "Bestanden",
@@ -885,6 +894,7 @@
       "toggleTypewriterMode": "Typemachinestand in-/uitschakelen",
       "toggleFocusMode": "Focusstand in-/uitschakelen",
       "toggleSidebar": "Zijbalk in-/uitschakelen",
+      "toggleFavorites": "Favorietenbalk in- of uitschakelen",
       "outlineCollapseAll": "Inhoudsopgave: Alles inklappen",
       "outlineExpandAll": "Inhoudsopgave: Alles uitklappen",
       "toggleToc": "Inhoudsopgave in-/uitschakelen",

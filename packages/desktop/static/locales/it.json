@@ -117,6 +117,7 @@
     "view": {
       "view": "Visualizza",
       "toggleSidebar": "Mostra/nascondi barra laterale",
+      "toggleFavorites": "Mostra o nascondi barra dei preferiti",
       "toggleTabbar": "Mostra/nascondi barra delle schede",
       "commandPalette": "Elenco dei comandi",
       "sourceCodeMode": "Modalità codice sorgente",
@@ -268,6 +269,14 @@
       "title": "Sommario",
       "expandAll": "Espandi tutto",
       "collapseAll": "Comprimi tutto"
+    },
+    "favorites": {
+      "title": "Preferiti",
+      "empty": "Nessun preferito",
+      "hint": "Fai clic sulla stella accanto a un file o una cartella nell’albero dei file per aggiungerlo qui.",
+      "add": "Aggiungi ai preferiti",
+      "remove": "Rimuovi dai preferiti",
+      "missing": "Elemento non trovato"
     },
     "icons": {
       "files": "File",
@@ -885,6 +894,7 @@
       "toggleTypewriterMode": "Attiva/disattiva modalità macchina da scrivere",
       "toggleFocusMode": "Attiva/disattiva modalità focalizzata",
       "toggleSidebar": "Attiva/disattiva barra laterale",
+      "toggleFavorites": "Mostra o nascondi barra dei preferiti",
       "outlineCollapseAll": "Sommario: comprimi tutto",
       "outlineExpandAll": "Sommario: espandi tutto",
       "toggleToc": "Attiva/disattiva sommario",

@@ -117,6 +117,7 @@
     "view": {
       "view": "Ver",
       "toggleSidebar": "Alternar Barra Lateral",
+      "toggleFavorites": "Mostrar u ocultar barra de favoritos",
       "toggleTabbar": "Alternar Barra de Pestañas",
       "commandPalette": "Paleta de Comandos",
       "sourceCodeMode": "Modo Código Fuente",
@@ -268,6 +269,14 @@
       "title": "Tabla de Contenidos",
       "expandAll": "Expandir todo",
       "collapseAll": "Contraer todo"
+    },
+    "favorites": {
+      "title": "Favoritos",
+      "empty": "Aún no hay favoritos",
+      "hint": "Haz clic en la estrella junto a un archivo o carpeta en el árbol de archivos para fijarlo aquí.",
+      "add": "Añadir a favoritos",
+      "remove": "Quitar de favoritos",
+      "missing": "Elemento no encontrado"
     },
     "icons": {
       "files": "Archivos",
@@ -885,6 +894,7 @@
       "toggleTypewriterMode": "Alternar Modo Máquina de Escribir",
       "toggleFocusMode": "Alternar Modo Enfoque",
       "toggleSidebar": "Alternar Barra Lateral",
+      "toggleFavorites": "Mostrar u ocultar barra de favoritos",
       "outlineCollapseAll": "Tabla de Contenidos: Contraer todo",
       "outlineExpandAll": "Tabla de Contenidos: Expandir todo",
       "toggleToc": "Alternar Tabla de Contenidos",
