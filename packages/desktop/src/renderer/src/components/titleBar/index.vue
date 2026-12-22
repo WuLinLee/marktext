@@ -70,6 +70,7 @@
           :mode-changing="!!currentFile?.modeChanging"
           @toggle-reading="setReadingMode"
         />
+        <view-controls v-if="showCustomTitleBar" />
       </div>
       <div
         v-if="titleBarStyle === 'custom' && !isFullScreen && !isOsx"
@@ -157,6 +158,7 @@ import { useI18n } from 'vue-i18n'
 import { ArrowRight } from '@element-plus/icons-vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import DocumentStatistics from './documentStatistics.vue'
+import ViewControls from './viewControls.vue'
 import type { FileWordCount } from '@shared/types/files'
 
 interface ProjectInfo {
@@ -324,7 +326,7 @@ img {
   vertical-align: top;
 }
 .title {
-  padding: 0 190px;
+  padding: 0 280px;
   height: 100%;
   line-height: var(--titleBarHeight);
   font-size: 14px;
@@ -395,7 +397,7 @@ div.title > span > .path > bdi > span {
   position: absolute;
   top: 0;
   left: 0;
-  width: 190px;
+  width: 280px;
   display: flex;
   flex-direction: row;
   gap: 8px;
