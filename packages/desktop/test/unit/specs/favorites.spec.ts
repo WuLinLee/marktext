@@ -127,12 +127,13 @@ describe('favorites shortcut integration', () => {
     expect(duplicates(darwinKeybindings)).toEqual([])
   })
 
-  it('uses the owner requested Windows/Linux folder, list and favorites shortcuts', () => {
+  it('adds favorites without changing any original shortcut binding', () => {
     for (const bindings of [windowsKeybindings, linuxKeybindings]) {
-      expect(bindings.get('file.open-folder')).toBe('Ctrl+G')
-      expect(bindings.get('paragraph.order-list')).toBe('Ctrl+Shift+O')
-      expect(bindings.get('view.toggle-favorites')).toBe('Ctrl+Shift+L')
+      expect(bindings.get('file.open-folder')).toBe('Ctrl+Shift+O')
+      expect(bindings.get('paragraph.order-list')).toBe('Ctrl+G')
+      expect(bindings.get('view.toggle-favorites')).toBe('Ctrl+Shift+A')
     }
-    expect(darwinKeybindings.get('view.toggle-favorites')).toBe('Command+Shift+L')
+    expect(linuxKeybindings.get('paragraph.loose-list-item')).toBe('Ctrl+Shift+L')
+    expect(darwinKeybindings.get('view.toggle-favorites')).toBe('Command+Shift+A')
   })
 })

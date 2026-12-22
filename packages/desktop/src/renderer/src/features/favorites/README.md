@@ -26,6 +26,5 @@ the integration points listed above. Do not rewrite the feature branch history.
 
 ## Default shortcuts
 
-- Toggle Favorites Bar: `Ctrl+Shift+L` on Windows/Linux, `Command+Shift+L` on macOS.
-- Windows/Linux customize the upstream layout: `Ctrl+G` opens a folder and
-  `Ctrl+Shift+O` inserts an ordered list, matching this fork owner's workflow.
+- Toggle Favorites Bar: `Ctrl+Shift+A` on Windows/Linux, `Command+Shift+A` on macOS.
+- Every original MarkText shortcut and its default binding remains unchanged.
