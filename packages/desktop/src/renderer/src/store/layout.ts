@@ -48,22 +48,32 @@ export const useLayoutStore = defineStore('layout', () => {
   const effectiveSideBarWidth = computed<number>(() => {
     return showSideBar.value ? Math.min(Number(sideBarWidth.value), sideBarMaximumWidth.value) : 0
   })
+  const showFavorites = computed<boolean>(() => rightColumn.value === 'favorites')
 
   function SET_LAYOUT(
     layout: LayoutPartial
   ): void {
     if (layout.rightColumn !== undefined)
-      rightColumn.value = layout.rightColumn === 'search' ? 'search' : 'files'
+      rightColumn.value = layout.rightColumn === 'search'
+        ? 'search'
+        : layout.rightColumn === 'favorites'
+          ? 'favorites'
+          : 'files'
     if (layout.showSideBar !== undefined) showSideBar.value = !!layout.showSideBar
     if (layout.showTabBar !== undefined) showTabBar.value = !!layout.showTabBar
     if (layout.sideBarWidth !== undefined)
       sideBarWidth.value = normalizeSideBarWidth(layout.sideBarWidth)
   }
 
-  function TOGGLE_LAYOUT_ENTRY(entryName: 'showSideBar' | 'showTabBar' | 'showToc'): void {
+  function TOGGLE_LAYOUT_ENTRY(entryName: 'showSideBar' | 'showTabBar' | 'showToc' | 'showFavorites'): void {
     if (entryName === 'showToc') outlineVisible.value = !outlineVisible.value
     else if (entryName === 'showSideBar') showSideBar.value = !showSideBar.value
-    else showTabBar.value = !showTabBar.value
+    else if (entryName === 'showTabBar') showTabBar.value = !showTabBar.value
+    else if (rightColumn.value === 'favorites') rightColumn.value = 'files'
+    else {
+      rightColumn.value = 'favorites'
+      showSideBar.value = true
+    }
   }
 
   function SET_SIDE_BAR_WIDTH(
@@ -88,12 +98,12 @@ export const useLayoutStore = defineStore('layout', () => {
     })
 
     window.electron.ipcRenderer.on('mt::toggle-view-layout-entry', (_e, entryName) => {
-      TOGGLE_LAYOUT_ENTRY(entryName as 'showSideBar' | 'showTabBar' | 'showToc')
+      TOGGLE_LAYOUT_ENTRY(entryName as 'showSideBar' | 'showTabBar' | 'showToc' | 'showFavorites')
       DISPATCH_LAYOUT_MENU_ITEMS()
     })
 
     bus.on('view:toggle-layout-entry', (entryName: unknown) => {
-      const name = entryName as 'showSideBar' | 'showTabBar' | 'showToc'
+      const name = entryName as 'showSideBar' | 'showTabBar' | 'showToc' | 'showFavorites'
       TOGGLE_LAYOUT_ENTRY(name)
       const { windowId } = window.marktext?.env ?? {}
       window.electron.ipcRenderer.send('mt::view-layout-changed', Number(windowId), {
@@ -102,7 +112,9 @@ export const useLayoutStore = defineStore('layout', () => {
             ? showSideBar.value
             : name === 'showToc'
               ? showToc.value
-              : showTabBar.value
+              : name === 'showFavorites'
+                ? showFavorites.value
+                : showTabBar.value
       })
     })
   }
@@ -112,7 +124,8 @@ export const useLayoutStore = defineStore('layout', () => {
     window.electron.ipcRenderer.send('mt::view-layout-changed', Number(windowId), {
       showToc: showToc.value,
       showTabBar: showTabBar.value,
-      showSideBar: showSideBar.value
+      showSideBar: showSideBar.value,
+      showFavorites: showFavorites.value
     })
   }
 
@@ -198,6 +211,7 @@ export const useLayoutStore = defineStore('layout', () => {
   )
 
   watch(showToc, DISPATCH_LAYOUT_MENU_ITEMS)
+  watch(showFavorites, DISPATCH_LAYOUT_MENU_ITEMS)
 
   return {
     outlinePosition,
@@ -210,6 +224,7 @@ export const useLayoutStore = defineStore('layout', () => {
     SET_OUTLINE_WIDTH,
     SET_OPENED_FILES,
     showToc,
+    showFavorites,
     rightColumn,
     showSideBar,
     showTabBar,

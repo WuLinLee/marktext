@@ -119,6 +119,7 @@ const COMMAND_KEY_MAP: Record<string, string> = {
   'window.change-theme': 'commands.window.changeTheme',
 
   'view.toggle-sidebar': 'commands.view.toggleSidebar',
+  'view.toggle-favorites': 'commands.view.toggleFavorites',
   'view.toggle-tabbar': 'commands.view.toggleTabbar',
   'view.outline-collapse-all': 'commands.view.outlineCollapseAll',
   'view.outline-expand-all': 'commands.view.outlineExpandAll',

@@ -369,6 +369,11 @@ class WindowManager extends TypedEmitter<WindowManagerEvents> {
       const editor = win && this.get(win.id) as EditorWindow | undefined
       return editor?.removeRoot(key) ?? false
     })
+    ipcMain.on('mt::project-add-folder', (event, pathname: string) => {
+      const win = BrowserWindow.fromWebContents(event.sender)
+      const editor = win && this.get(win.id) as EditorWindow | undefined
+      editor?.addFolder(pathname)
+    })
     ipcMain.handle('mt::project-retry-root', (event, key: string) => {
       const win = BrowserWindow.fromWebContents(event.sender)
       const editor = win && this.get(win.id) as EditorWindow | undefined

@@ -117,6 +117,7 @@
     "view": {
       "view": "檢視",
       "toggleSidebar": "切換側邊欄",
+      "toggleFavorites": "切換收藏欄",
       "toggleTabbar": "切換標籤欄",
       "commandPalette": "命令面板",
       "sourceCodeMode": "原始碼模式",
@@ -268,6 +269,14 @@
       "title": "目錄",
       "expandAll": "全部展開",
       "collapseAll": "全部折疊"
+    },
+    "favorites": {
+      "title": "收藏",
+      "empty": "尚無收藏",
+      "hint": "在檔案樹中點擊檔案或資料夾右側的星標，即可固定到這裡。",
+      "add": "加入收藏",
+      "remove": "取消收藏",
+      "missing": "項目不存在"
     },
     "icons": {
       "files": "檔案",
@@ -885,6 +894,7 @@
       "toggleTypewriterMode": "切換打字機模式",
       "toggleFocusMode": "切換專注模式",
       "toggleSidebar": "切換側邊欄",
+      "toggleFavorites": "切換收藏欄",
       "outlineCollapseAll": "大綱：全部摺疊",
       "outlineExpandAll": "大綱：全部展開",
       "toggleToc": "切換目錄",

@@ -30,6 +30,7 @@
         v-else-if="rightColumn === 'search'"
         @back="returnToFiles"
       />
+      <favorites-panel v-else-if="rightColumn === 'favorites'" />
     </div>
     <div class="sidebar-footer">
       <icon-tooltip :content="t('sideBar.icons.settings')">
@@ -70,6 +71,7 @@ import { Search, Setting, Plus } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import Tree from './tree.vue'
 import SideBarSearch from './search.vue'
+import FavoritesPanel from '@/features/favorites/components/FavoritesPanel.vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import { storeToRefs } from 'pinia'
 

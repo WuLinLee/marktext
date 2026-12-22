@@ -117,6 +117,7 @@
     "view": {
       "view": "View",
       "toggleSidebar": "Toggle Sidebar",
+      "toggleFavorites": "Toggle Favorites Bar",
       "toggleTabbar": "Toggle Tabbar",
       "commandPalette": "Command Palette",
       "sourceCodeMode": "Source Code Mode",
@@ -268,6 +269,14 @@
       "title": "Table Of Contents",
       "expandAll": "Expand all",
       "collapseAll": "Collapse all"
+    },
+    "favorites": {
+      "title": "Favorites",
+      "empty": "No favorites yet",
+      "hint": "Click the star beside a file or folder in the Files tree to pin it here.",
+      "add": "Add to Favorites",
+      "remove": "Remove from Favorites",
+      "missing": "Item not found"
     },
     "icons": {
       "files": "Files",
@@ -885,6 +894,7 @@
       "toggleTypewriterMode": "Toggle Typewriter Mode",
       "toggleFocusMode": "Toggle Focus Mode",
       "toggleSidebar": "Toggle Sidebar",
+      "toggleFavorites": "Toggle Favorites Bar",
       "outlineCollapseAll": "Outline: Collapse All",
       "outlineExpandAll": "Outline: Expand All",
       "toggleToc": "Toggle Table of Contents",

@@ -1,0 +1,45 @@
+name: Favorites Windows Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/global-favorites
+
+concurrency:
+  group: favorites-windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      - name: Run postinstall
+        run: pnpm tsx scripts/postinstall.ts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          npm_config_user_agent: pnpm
+
+      - name: Run favorites unit tests
+        run: pnpm -C packages/desktop exec vitest run test/unit/specs/favorites.spec.ts
+
+      - name: Build Windows x64 installer
+        run: pnpm run build:win:x64
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: marktext-favorites-win-x64
+          retention-days: 30
+          path: |
+            dist/*.exe
+            dist/*.zip
+          if-no-files-found: error

@@ -24,6 +24,12 @@
       @keypress.enter="rename"
     >
     <span v-else>{{ file.name }}</span>
+    <favorite-toggle
+      v-if="renameCache !== file.pathname"
+      :pathname="file.pathname"
+      :name="file.name"
+      kind="file"
+    />
   </div>
 </template>
 
@@ -39,6 +45,7 @@ import bus from '../../bus'
 import { renameSelectionEnd } from './renameKey'
 import { useTreeRow } from './rowRegistry'
 import type { TreeFileNode } from './types'
+import FavoriteToggle from '@/features/favorites/components/FavoriteToggle.vue'
 
 const props = defineProps<{
   file: TreeFileNode
@@ -132,6 +139,8 @@ onMounted(() => {
     background: var(--sideBarItemHoverBgColor);
   }
   & > span {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

@@ -50,6 +50,10 @@ export const toggleSidebar = (win: Win): void => {
   toggleLayout(win, 'showSideBar')
 }
 
+export const toggleFavorites = (win: Win): void => {
+  toggleLayout(win, 'showFavorites')
+}
+
 export const toggleTabBar = (win: Win): void => {
   toggleLayout(win, 'showTabBar')
 }
@@ -78,6 +82,7 @@ export const loadViewCommands = (commandManager: CommandManager): void => {
   commandManager.add(COMMANDS.VIEW_FORCE_RELOAD_IMAGES, reloadImageCache)
   commandManager.add(COMMANDS.VIEW_SOURCE_CODE_MODE, toggleSourceCodeMode)
   commandManager.add(COMMANDS.VIEW_TOGGLE_SIDEBAR, toggleSidebar)
+  commandManager.add(COMMANDS.VIEW_TOGGLE_FAVORITES, toggleFavorites)
   commandManager.add(COMMANDS.VIEW_TOGGLE_TABBAR, toggleTabBar)
   commandManager.add(COMMANDS.VIEW_TOGGLE_TOC, showTableOfContents)
   for (const id of [COMMANDS.VIEW_OUTLINE_COLLAPSE_ALL, COMMANDS.VIEW_OUTLINE_EXPAND_ALL]) {
@@ -114,6 +119,9 @@ export const viewLayoutChanged = (
         break
       case 'showSideBar':
         changeMenuByName('sideBarMenuItem', value)
+        break
+      case 'showFavorites':
+        changeMenuByName('favoritesMenuItem', value)
         break
       case 'showTabBar':
         changeMenuByName('tabBarMenuItem', value)

@@ -117,6 +117,7 @@
     "view": {
       "view": "视图",
       "toggleSidebar": "切换侧边栏",
+      "toggleFavorites": "切换收藏栏",
       "toggleTabbar": "切换标签栏",
       "commandPalette": "命令面板",
       "sourceCodeMode": "源码模式",
@@ -268,6 +269,14 @@
       "title": "目录",
       "expandAll": "全部展开",
       "collapseAll": "全部折叠"
+    },
+    "favorites": {
+      "title": "收藏",
+      "empty": "暂无收藏",
+      "hint": "在文件树中点击文件或文件夹右侧的星标，即可固定到这里。",
+      "add": "添加到收藏",
+      "remove": "取消收藏",
+      "missing": "项目不存在"
     },
     "icons": {
       "files": "文件",
@@ -885,6 +894,7 @@
       "toggleTypewriterMode": "切换打字机模式",
       "toggleFocusMode": "切换专注模式",
       "toggleSidebar": "切换侧边栏",
+      "toggleFavorites": "切换收藏栏",
       "outlineCollapseAll": "大纲：全部折叠",
       "outlineExpandAll": "大纲：全部展开",
       "toggleToc": "切换目录",

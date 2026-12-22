@@ -31,6 +31,12 @@
         v-else
         class="text-overflow"
       >{{ folder.name }}</span>
+      <favorite-toggle
+        v-if="renameCache !== folder.pathname"
+        :pathname="folder.pathname"
+        :name="folder.name"
+        kind="folder"
+      />
     </div>
     <div
       v-if="!isCollapsed"
@@ -71,6 +77,7 @@ import File from './treeFile.vue'
 import { ArrowRight } from '@element-plus/icons-vue'
 import type { TreeFolderNode } from './types'
 import { useTreeRow } from './rowRegistry'
+import FavoriteToggle from '@/features/favorites/components/FavoriteToggle.vue'
 
 const props = defineProps<{
   folder: TreeFolderNode
@@ -165,6 +172,13 @@ onMounted(() => {
     }
     & > .icon-arrow.fold {
       transform: rotate(0);
+    }
+    & > .text-overflow {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     &:hover {
       background: var(--sideBarItemHoverBgColor);
