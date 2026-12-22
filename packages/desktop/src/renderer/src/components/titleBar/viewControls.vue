@@ -29,18 +29,6 @@
         <Star v-else aria-hidden="true" />
       </button>
     </icon-tooltip>
-    <icon-tooltip :content="t('menu.view.toggleTableOfContents')">
-      <button
-        type="button"
-        class="plain-button title-view-button"
-        :class="{ active: showToc }"
-        :aria-label="t('menu.view.toggleTableOfContents')"
-        :aria-pressed="showToc"
-        @click.stop="toggleLayout('showToc')"
-      >
-        <List aria-hidden="true" />
-      </button>
-    </icon-tooltip>
     <icon-tooltip :content="t('menu.view.sourceCodeMode')">
       <button
         type="button"
@@ -61,7 +49,7 @@
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { EditPen, FolderOpened, List, Star, StarFilled } from '@element-plus/icons-vue'
+import { EditPen, FolderOpened, Star, StarFilled } from '@element-plus/icons-vue'
 import { useLayoutStore } from '@/store/layout'
 import { usePreferencesStore } from '@/store/preferences'
 import { useEditorStore } from '@/store/editor'
@@ -71,7 +59,7 @@ const { t } = useI18n()
 const layoutStore = useLayoutStore()
 const preferencesStore = usePreferencesStore()
 const editorStore = useEditorStore()
-const { showSideBar, rightColumn, showToc } = storeToRefs(layoutStore)
+const { showSideBar, rightColumn } = storeToRefs(layoutStore)
 const { sourceCode } = storeToRefs(preferencesStore)
 const { currentFile } = storeToRefs(editorStore)
 
@@ -81,7 +69,7 @@ const sourceDisabled = computed(() =>
   !currentFile.value || !!currentFile.value.readOnly || !!currentFile.value.modeChanging
 )
 
-const toggleLayout = (entry: 'showSideBar' | 'showFavorites' | 'showToc'): void => {
+const toggleLayout = (entry: 'showSideBar' | 'showFavorites'): void => {
   layoutStore.TOGGLE_LAYOUT_ENTRY(entry)
   layoutStore.DISPATCH_LAYOUT_MENU_ITEMS()
 }
