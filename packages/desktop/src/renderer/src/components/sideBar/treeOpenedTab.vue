@@ -26,6 +26,12 @@
       </el-icon>
     </button>
     <span class="name">{{ file.filename }}</span>
+    <favorite-toggle
+      v-if="file.pathname"
+      :pathname="file.pathname"
+      :name="file.filename"
+      kind="file"
+    />
   </div>
 </template>
 
@@ -36,6 +42,7 @@ import { useEditorStore } from '@/store/editor'
 import { Close } from '@element-plus/icons-vue'
 import { showContextMenu } from '../../contextMenu/tabs'
 import type { TabDescriptor } from './types'
+import FavoriteToggle from '@/features/favorites/components/FavoriteToggle.vue'
 
 defineProps<{
   file: TabDescriptor
@@ -97,6 +104,8 @@ const removeFileInTab = (file: TabDescriptor): void => {
     background: var(--sideBarItemHoverBgColor);
   }
   & > span {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

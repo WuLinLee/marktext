@@ -7,6 +7,9 @@ import {
   type FavoriteEntry
 } from '@/features/favorites/model'
 import { useFavoritesStore } from '@/features/favorites/store'
+import windowsKeybindings from '../../../src/main/keyboard/keybindingsWindows'
+import linuxKeybindings from '../../../src/main/keyboard/keybindingsLinux'
+import darwinKeybindings from '../../../src/main/keyboard/keybindingsDarwin'
 
 const originalProcess = process
 
@@ -102,5 +105,34 @@ describe('global favorites store', () => {
     expect(saved.version).toBe(1)
     expect(saved.items).toHaveLength(2)
     expect(saved.items.map((item: FavoriteEntry) => item.kind)).toEqual(['file', 'folder'])
+  })
+})
+
+describe('favorites shortcut integration', () => {
+  const duplicates = (bindings: Map<string, string>): string[] => {
+    const seen = new Map<string, string>()
+    const result: string[] = []
+    for (const [id, accelerator] of bindings) {
+      if (!accelerator) continue
+      const existing = seen.get(accelerator)
+      if (existing) result.push(`${accelerator}: ${existing}, ${id}`)
+      else seen.set(accelerator, id)
+    }
+    return result
+  }
+
+  it('keeps every platform keybinding map free of duplicate accelerators', () => {
+    expect(duplicates(windowsKeybindings)).toEqual([])
+    expect(duplicates(linuxKeybindings)).toEqual([])
+    expect(duplicates(darwinKeybindings)).toEqual([])
+  })
+
+  it('uses the owner requested Windows/Linux folder, list and favorites shortcuts', () => {
+    for (const bindings of [windowsKeybindings, linuxKeybindings]) {
+      expect(bindings.get('file.open-folder')).toBe('Ctrl+G')
+      expect(bindings.get('paragraph.order-list')).toBe('Ctrl+Shift+O')
+      expect(bindings.get('view.toggle-favorites')).toBe('Ctrl+Shift+L')
+    }
+    expect(darwinKeybindings.get('view.toggle-favorites')).toBe('Command+Shift+L')
   })
 })

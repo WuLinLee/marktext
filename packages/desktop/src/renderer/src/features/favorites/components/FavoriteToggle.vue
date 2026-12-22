@@ -55,7 +55,7 @@ const toggle = (): void => {
   border-radius: 4px;
   color: var(--sideBarIconColor);
   background: transparent;
-  opacity: 0.42;
+  opacity: 0.62;
   cursor: pointer;
   transition:
     opacity 0.12s ease,

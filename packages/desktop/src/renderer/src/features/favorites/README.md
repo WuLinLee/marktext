@@ -5,7 +5,7 @@ storage, state, row star button and sidebar panel.
 
 ## Upstream integration points
 
-- `components/sideBar/treeFile.vue` and `treeFolder.vue` mount the star button.
+- `components/sideBar/treeFile.vue`, `treeFolder.vue` and `treeOpenedTab.vue` mount the star button.
 - `components/sideBar/index.vue` mounts the Favorites sidebar view.
 - `store/layout.ts`, the View menu, and platform keybinding maps expose the toggle.
 - `shared/types/ipc.ts` and `main/app/windowManager.ts` open a favorited folder as a workspace root.
@@ -23,3 +23,9 @@ keyed by workspace, so identically named files in different folders coexist.
 
 Merge `upstream/develop` into the feature branch and resolve only conflicts at
 the integration points listed above. Do not rewrite the feature branch history.
+
+## Default shortcuts
+
+- Toggle Favorites Bar: `Ctrl+Shift+L` on Windows/Linux, `Command+Shift+L` on macOS.
+- Windows/Linux customize the upstream layout: `Ctrl+G` opens a folder and
+  `Ctrl+Shift+O` inserts an ordered list, matching this fork owner's workflow.
