@@ -125,6 +125,12 @@
             <ArrowRight />
           </el-icon>
           <span class="text-overflow">{{ projectStore.ROOT_LABEL(root) }}</span>
+          <favorite-toggle
+            v-if="root.status === 'ready'"
+            :pathname="root.pathname"
+            :name="root.tree.name"
+            kind="folder"
+          />
         </div>
         <div
           v-show="!root.tree.isCollapsed"
@@ -218,6 +224,7 @@ import { usePreferencesStore } from '@/store/preferences'
 import Folder from './treeFolder.vue'
 import File from './treeFile.vue'
 import OpenedFile from './treeOpenedTab.vue'
+import FavoriteToggle from '@/features/favorites/components/FavoriteToggle.vue'
 import { MIN_VISIBLE_ROWS, useOpenedFilesResize } from './useOpenedFilesResize'
 import { useTabReorder } from '../useTabReorder'
 import { useTreeDragDrop } from './useTreeDragDrop'

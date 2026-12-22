@@ -43,6 +43,19 @@
           <Setting aria-hidden="true" />
         </button>
       </icon-tooltip>
+      <icon-tooltip :content="t('sideBar.favorites.title')">
+        <button
+          type="button"
+          class="plain-button favorites-button"
+          :class="{ active: favoritesVisible }"
+          :aria-label="t('sideBar.favorites.title')"
+          :aria-pressed="favoritesVisible"
+          @click="toggleFavoritesPanel"
+        >
+          <StarFilled v-if="favoritesVisible" aria-hidden="true" />
+          <Star v-else aria-hidden="true" />
+        </button>
+      </icon-tooltip>
       <icon-tooltip :content="t('menu.file.addFolder')">
         <button
           type="button"
@@ -67,7 +80,7 @@ import { useLayoutStore } from '@/store/layout'
 import { useProjectStore } from '@/store/project'
 import { useEditorStore } from '@/store/editor'
 
-import { Search, Setting, Plus } from '@element-plus/icons-vue'
+import { Search, Setting, Plus, Star, StarFilled } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import Tree from './tree.vue'
 import SideBarSearch from './search.vue'
@@ -88,6 +101,7 @@ const sideBarViewWidth = ref(280)
 const { rightColumn, showSideBar, sideBarWidth } = storeToRefs(layoutStore)
 
 const { tabs } = storeToRefs(editorStore)
+const favoritesVisible = computed(() => rightColumn.value === 'favorites')
 
 watch(sideBarWidth, (width) => {
   sideBarViewWidth.value = Number(width)
@@ -144,6 +158,11 @@ const openSearch = (): void => {
   layoutStore.SET_LAYOUT({ rightColumn: 'search' })
 }
 
+const toggleFavoritesPanel = (): void => {
+  layoutStore.TOGGLE_LAYOUT_ENTRY('showFavorites')
+  layoutStore.DISPATCH_LAYOUT_MENU_ITEMS()
+}
+
 const returnToFiles = (restoreFocus = true): void => {
   layoutStore.SET_LAYOUT({ rightColumn: 'files' })
   if (restoreFocus) nextTick(() => searchButton.value?.focus())
@@ -176,8 +195,12 @@ const returnToFiles = (restoreFocus = true): void => {
   -webkit-app-region: no-drag;
 }
 
-.add-folder-button {
+.favorites-button {
   margin-left: auto;
+}
+
+.favorites-button.active {
+  color: var(--themeColor);
 }
 
 .sidebar-title {

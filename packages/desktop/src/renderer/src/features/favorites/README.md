@@ -24,7 +24,9 @@ keyed by workspace, so identically named files in different folders coexist.
 Merge `upstream/develop` into the feature branch and resolve only conflicts at
 the integration points listed above. Do not rewrite the feature branch history.
 
-## Default shortcuts
+## Interaction
 
-- Toggle Favorites Bar: `Ctrl+Shift+A` on Windows/Linux, `Command+Shift+A` on macOS.
-- Every original MarkText shortcut and its default binding remains unchanged.
+- Click the star button in the sidebar footer to switch between Favorites and
+  the file tree. The View menu also exposes the same toggle.
+- Favorites intentionally has no keyboard shortcut. Every original MarkText
+  shortcut and its default binding remains unchanged.
