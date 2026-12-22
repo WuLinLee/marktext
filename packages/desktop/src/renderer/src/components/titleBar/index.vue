@@ -317,6 +317,12 @@ onBeforeUnmount(() => {
   transition: color 0.4s ease-in-out;
   cursor: default;
 }
+.title-bar.frameless:not(.isOsx) {
+  -webkit-app-region: drag;
+}
+.title-bar.frameless:not(.isOsx) .title::after {
+  -webkit-app-region: drag;
+}
 .active {
   color: var(--editorColor);
 }
@@ -397,7 +403,8 @@ div.title > span > .path > bdi > span {
   position: absolute;
   top: 0;
   left: 0;
-  width: 280px;
+  width: auto;
+  max-width: 320px;
   display: flex;
   flex-direction: row;
   gap: 8px;
