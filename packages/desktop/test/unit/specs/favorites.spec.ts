@@ -7,6 +7,7 @@ import {
   type FavoriteEntry
 } from '@/features/favorites/model'
 import { useFavoritesStore } from '@/features/favorites/store'
+import { loadFavoriteFolder } from '@/features/favorites/fsTree'
 import windowsKeybindings from '../../../src/main/keyboard/keybindingsWindows'
 import linuxKeybindings from '../../../src/main/keyboard/keybindingsLinux'
 import darwinKeybindings from '../../../src/main/keyboard/keybindingsDarwin'
@@ -135,5 +136,43 @@ describe('favorites shortcut integration', () => {
     }
     expect(linuxKeybindings.get('paragraph.loose-list-item')).toBe('Ctrl+Shift+L')
     expect(darwinKeybindings.has('view.toggle-favorites')).toBe(false)
+  })
+})
+
+describe('favorite folder browsing', () => {
+  it('lists child folders and supported files one level at a time', async() => {
+    installRendererStubs()
+    Object.defineProperty(window, 'path', {
+      configurable: true,
+      value: {
+        normalize: (value: string) => value.replace(/[\\/]+/g, '\\'),
+        basename: (value: string) => value.split(/[\\/]/).pop() ?? value,
+        join: (...parts: string[]) => parts.join('\\')
+      }
+    })
+    const stats: Record<string, { isDirectory: boolean; isFile: boolean }> = {
+      'D:\\notes\\.git': { isDirectory: true, isFile: false },
+      'D:\\notes\\src': { isDirectory: true, isFile: false },
+      'D:\\notes\\README.md': { isDirectory: false, isFile: true },
+      'D:\\notes\\photo.png': { isDirectory: false, isFile: true }
+    }
+    Object.defineProperty(window, 'fileUtils', {
+      configurable: true,
+      value: {
+        readdir: vi.fn(async() => ['src', 'README.md', 'photo.png', '.git', 'node_modules', 'bundle.asar']),
+        stat: vi.fn(async(pathname: string) => {
+          const entry = stats[pathname]
+          if (!entry) throw new Error('missing')
+          return entry
+        }),
+        hasMarkdownExtension: (name: string) => /\.(?:md|markdown|mkd|txt)$/i.test(name)
+      }
+    })
+
+    const folder = await loadFavoriteFolder('D:\\notes')
+    expect(folder.folders.map(item => item.name)).toEqual(expect.arrayContaining(['.git', 'src']))
+    expect(folder.folders).toHaveLength(2)
+    expect(folder.files.map(item => item.name)).toEqual(['README.md'])
+    expect(folder.files[0]).toEqual(expect.objectContaining({ pathname: 'D:\\notes\\README.md', isMarkdown: true }))
   })
 })

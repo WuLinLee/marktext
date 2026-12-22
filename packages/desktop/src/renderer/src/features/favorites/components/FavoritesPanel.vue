@@ -11,58 +11,134 @@
         <span>{{ t('sideBar.favorites.hint') }}</span>
       </div>
       <div v-else class="favorites-list" role="list">
-        <div
+        <template
           v-for="item in favorites"
           :key="item.pathname"
-          class="favorite-row"
-          :class="{
-            current: isCurrent(item),
-            missing: favoritesStore.isMissing(item.pathname)
-          }"
-          role="button"
-          tabindex="0"
-          :title="item.pathname"
-          data-testid="favorite-row"
-          @click="openFavorite(item)"
-          @keydown.enter.self="openFavorite(item)"
-          @keydown.space.self.prevent="openFavorite(item)"
         >
-          <el-icon class="favorite-kind-icon" aria-hidden="true">
-            <Folder v-if="item.kind === 'folder'" />
-            <Document v-else />
-          </el-icon>
-          <span class="favorite-copy">
-            <span class="favorite-name">{{ item.name }}</span>
-            <span class="favorite-location">
-              {{
-                favoritesStore.isMissing(item.pathname)
-                  ? t('sideBar.favorites.missing')
-                  : locationOf(item)
-              }}
+          <div
+            class="favorite-row"
+            :class="{
+              current: isCurrent(item),
+              missing: favoritesStore.isMissing(item.pathname),
+              expanded: isFolderExpanded(item)
+            }"
+            role="button"
+            tabindex="0"
+            :title="item.pathname"
+            :aria-expanded="item.kind === 'folder' ? isFolderExpanded(item) : undefined"
+            data-testid="favorite-row"
+            @click="openFavorite(item)"
+            @keydown.enter.self="openFavorite(item)"
+            @keydown.space.self.prevent="openFavorite(item)"
+          >
+            <el-icon
+              v-if="item.kind === 'folder'"
+              class="favorite-expand-icon"
+              :class="{ expanded: isFolderExpanded(item) }"
+              aria-hidden="true"
+            >
+              <ArrowRight />
+            </el-icon>
+            <span
+              v-else
+              class="favorite-expand-spacer"
+            />
+            <el-icon class="favorite-kind-icon" aria-hidden="true">
+              <Folder v-if="item.kind === 'folder'" />
+              <Document v-else />
+            </el-icon>
+            <span class="favorite-copy">
+              <span class="favorite-name">{{ item.name }}</span>
+              <span class="favorite-location">
+                {{
+                  favoritesStore.isMissing(item.pathname)
+                    ? t('sideBar.favorites.missing')
+                    : locationOf(item)
+                }}
+              </span>
             </span>
-          </span>
-          <favorite-toggle :pathname="item.pathname" :name="item.name" :kind="item.kind" />
-        </div>
+            <favorite-toggle :pathname="item.pathname" :name="item.name" :kind="item.kind" />
+          </div>
+          <div
+            v-if="isFolderExpanded(item)"
+            class="favorite-folder-expansion"
+          >
+            <div
+              v-if="isFolderLoading(item)"
+              class="favorite-expansion-status"
+            >
+              {{ t('sideBar.tree.loadingFolder') }}
+            </div>
+            <div
+              v-else-if="hasFolderError(item)"
+              class="favorite-expansion-status"
+            >
+              {{ t('sideBar.tree.unavailableFolder') }}
+            </div>
+            <favorite-folder-node
+              v-else
+              :folder="resolvedFolder(item)"
+              :depth="1"
+              contents-only
+              @open-file="openTreeFile"
+            />
+          </div>
+        </template>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, reactive } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { Document, Folder, StarFilled } from '@element-plus/icons-vue'
+import { ArrowRight, Document, Folder, StarFilled } from '@element-plus/icons-vue'
 import { useEditorStore } from '@/store/editor'
+import { useProjectStore } from '@/store/project'
 import FavoriteToggle from './FavoriteToggle.vue'
+import FavoriteFolderNode from './FavoriteFolderNode.vue'
 import type { FavoriteEntry } from '../model'
-import { useFavoritesStore } from '../store'
+import { favoriteKey, useFavoritesStore } from '../store'
+import { loadFavoriteFolder } from '../fsTree'
+import type { TreeFolderNode } from '@/components/sideBar/types'
 
 const { t } = useI18n()
 const favoritesStore = useFavoritesStore()
 const editorStore = useEditorStore()
+const projectStore = useProjectStore()
 const { favorites } = storeToRefs(favoritesStore)
 const { currentFile } = storeToRefs(editorStore)
+
+const expandedFolders = reactive(new Set<string>())
+const folderLoading = reactive(new Set<string>())
+const folderErrors = reactive<Record<string, boolean>>({})
+const folderCache = reactive<Record<string, TreeFolderNode>>({})
+
+const syntheticFolder = (item: FavoriteEntry): TreeFolderNode => ({
+  pathname: item.pathname,
+  name: item.name,
+  isDirectory: true,
+  isFile: false,
+  isMarkdown: false,
+  folders: [],
+  files: []
+})
+
+const resolvedFolder = (item: FavoriteEntry): TreeFolderNode => {
+  const projectFolder = projectStore.FIND_TREE_NODE(item.pathname)
+  if (projectFolder?.isDirectory) return projectFolder
+  return folderCache[favoriteKey(item.pathname)] ?? syntheticFolder(item)
+}
+
+const isFolderExpanded = (item: FavoriteEntry): boolean =>
+  item.kind === 'folder' && expandedFolders.has(favoriteKey(item.pathname))
+
+const isFolderLoading = (item: FavoriteEntry): boolean =>
+  item.kind === 'folder' && folderLoading.has(favoriteKey(item.pathname))
+
+const hasFolderError = (item: FavoriteEntry): boolean =>
+  item.kind === 'folder' && !!folderErrors[favoriteKey(item.pathname)]
 
 const locationOf = (item: FavoriteEntry): string => {
   const parent = window.path.dirname(item.pathname)
@@ -74,13 +150,36 @@ const isCurrent = (item: FavoriteEntry): boolean =>
   !!currentFile.value &&
   window.fileUtils.isSamePathSync(currentFile.value.pathname, item.pathname)
 
+const toggleFavoriteFolder = async(item: FavoriteEntry): Promise<void> => {
+  const key = favoriteKey(item.pathname)
+  if (expandedFolders.has(key)) {
+    expandedFolders.delete(key)
+    return
+  }
+  expandedFolders.add(key)
+  delete folderErrors[key]
+  if (projectStore.FIND_TREE_NODE(item.pathname)?.isDirectory || folderCache[key]) return
+  folderLoading.add(key)
+  try {
+    folderCache[key] = await loadFavoriteFolder(item.pathname)
+  } catch {
+    folderErrors[key] = true
+  } finally {
+    folderLoading.delete(key)
+  }
+}
+
 const openFavorite = async(item: FavoriteEntry): Promise<void> => {
   if (!(await favoritesStore.checkAvailability(item))) return
   if (item.kind === 'folder') {
-    window.electron.ipcRenderer.send('mt::project-add-folder', item.pathname)
+    await toggleFavoriteFolder(item)
   } else {
-    window.electron.ipcRenderer.send('mt::open-file', item.pathname, {})
+    openTreeFile(item.pathname)
   }
+}
+
+const openTreeFile = (pathname: string): void => {
+  window.electron.ipcRenderer.send('mt::open-file', pathname, {})
 }
 
 const refresh = (): void => {
@@ -173,7 +272,7 @@ onBeforeUnmount(() => {
 .favorite-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-height: 40px;
   padding: 3px 7px 3px 11px;
   cursor: default;
@@ -205,6 +304,29 @@ onBeforeUnmount(() => {
       color: var(--colorWarning, #d19a66);
     }
   }
+}
+
+.favorite-expand-icon,
+.favorite-expand-spacer {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+}
+
+.favorite-expand-icon {
+  color: var(--sideBarIconColor);
+  transition: transform 0.16s ease;
+
+  &.expanded {
+    transform: rotate(90deg);
+  }
+}
+
+.favorite-expansion-status {
+  padding: 4px 10px 4px 41px;
+  font-size: 12px;
+  color: var(--sideBarTextColor);
+  opacity: 0.74;
 }
 
 .favorite-kind-icon {

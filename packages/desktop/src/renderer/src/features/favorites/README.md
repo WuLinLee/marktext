@@ -8,7 +8,6 @@ storage, state, row star button and sidebar panel.
 - `components/sideBar/treeFile.vue`, `treeFolder.vue` and `treeOpenedTab.vue` mount the star button.
 - `components/sideBar/index.vue` mounts the Favorites sidebar view.
 - `store/layout.ts`, the View menu, and platform keybinding maps expose the toggle.
-- `shared/types/ipc.ts` and `main/app/windowManager.ts` open a favorited folder as a workspace root.
 
 No editor, export, theme or Markdown parsing code depends on this feature.
 
@@ -28,5 +27,7 @@ the integration points listed above. Do not rewrite the feature branch history.
 
 - Click the star button in the sidebar footer to switch between Favorites and
   the file tree. The View menu also exposes the same toggle.
+- Click a favorited folder to expand it inline. Open folders reuse MarkText's
+  live project tree; other folders are read one level at a time from disk.
 - Favorites intentionally has no keyboard shortcut. Every original MarkText
   shortcut and its default binding remains unchanged.
