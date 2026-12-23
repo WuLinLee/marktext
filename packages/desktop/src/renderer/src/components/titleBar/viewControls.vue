@@ -30,6 +30,7 @@
       </button>
     </icon-tooltip>
     <icon-tooltip :content="t('menu.view.sourceCodeMode')">
+      <!-- Preserve the editor selection before the click handler switches modes. -->
       <button
         type="button"
         class="plain-button title-view-button"
@@ -37,6 +38,7 @@
         :aria-label="t('menu.view.sourceCodeMode')"
         :aria-pressed="sourceCode"
         :disabled="sourceDisabled"
+        @mousedown="keepEditorFocus"
         @click.stop="toggleSourceCode"
       >
         <EditPen aria-hidden="true" />
@@ -72,6 +74,10 @@ const sourceDisabled = computed(() =>
 const toggleLayout = (entry: 'showSideBar' | 'showFavorites'): void => {
   layoutStore.TOGGLE_LAYOUT_ENTRY(entry)
   layoutStore.DISPATCH_LAYOUT_MENU_ITEMS()
+}
+
+const keepEditorFocus = (event: MouseEvent): void => {
+  event.preventDefault()
 }
 
 const toggleSourceCode = (): void => {
