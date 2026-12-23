@@ -23,8 +23,8 @@ interface ViewPorts {
   // Must match the policy used to normalize the tab Markdown.
   trimTrailingNewline?: number
   isCurrent?: () => boolean
-  // Mode handoffs already synchronize the caret; only their stored scroll is restored.
-  preserveCaret?: boolean
+  // A mode handoff owns the live caret and viewport; restoring either would undo it.
+  preserveLiveView?: boolean
 }
 const nonnegative = (value: number): number => (Number.isFinite(value) ? Math.max(0, value) : 0)
 const position = (source: SourceView['editor'], value: SourcePosition): SourcePosition => {
@@ -77,28 +77,30 @@ export class DocumentViewAdapter {
     if (ports.isCurrent && !ports.isCurrent()) return []
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const source = ports.source
-    if (source) {
+    if (source && !ports.preserveLiveView) {
       const selection = enabled ? state?.sourceSelection : null
       const anchor = position(source.editor, selection?.anchor ?? { line: 0, ch: 0 })
       const focus = position(source.editor, selection?.focus ?? { line: 0, ch: 0 })
-      if (!ports.preserveCaret) source.editor.setSelection(anchor, focus, { scroll: false })
+      source.editor.setSelection(anchor, focus, { scroll: false })
       source.container.scrollTop = enabled ? nonnegative(state?.sourceScrollTopPx ?? 0) : 0
     }
     if (ports.rendered) {
       const { engine, container } = ports.rendered
-      let restored = false
-      if (!ports.preserveCaret && matching && state?.muyaSelection) {
-        try {
-          const selection = JSON.parse(JSON.stringify(state.muyaSelection)) as TSelectionState
-          restored = engine.setSelection(selection)
-        } catch {
-          restored = false
+      if (!ports.preserveLiveView) {
+        let restored = false
+        if (matching && state?.muyaSelection) {
+          try {
+            const selection = JSON.parse(JSON.stringify(state.muyaSelection)) as TSelectionState
+            restored = engine.setSelection(selection)
+          } catch {
+            restored = false
+          }
         }
+        if (!restored)
+          engine.setCursorByOffset({ anchor: { line: 0, ch: 0 }, focus: { line: 0, ch: 0 } })
+        container.scrollTop = enabled ? nonnegative(state?.renderedScrollTopPx ?? 0) : 0
       }
-      if (!ports.preserveCaret && !restored)
-        engine.setCursorByOffset({ anchor: { line: 0, ch: 0 }, focus: { line: 0, ch: 0 } })
       ports.rendered.refreshToc?.()
-      container.scrollTop = enabled ? nonnegative(state?.renderedScrollTopPx ?? 0) : 0
     }
     if (
       focused &&
@@ -183,7 +185,7 @@ export const restoreDocumentView = (
   markdown: string,
   state: DocumentViewState | null,
   isCurrent: () => boolean,
-  preserveCaret = false
+  preserveLiveView = false
 ): Promise<string[]> => {
   const ports = portsFor(id)
   return adapter.restore(
@@ -193,7 +195,7 @@ export const restoreDocumentView = (
       ...ports,
       rendered: ports.source ? undefined : ports.rendered,
       isCurrent,
-      preserveCaret
+      preserveLiveView
     }
   )
 }
