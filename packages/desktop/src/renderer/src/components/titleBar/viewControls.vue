@@ -16,7 +16,20 @@
         :aria-pressed="filesActive"
         @click.stop="toggleLayout('showSideBar')"
       >
-        <FolderOpened aria-hidden="true" />
+        <svg
+          v-if="filesActive"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path
+            fill="currentColor"
+            d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Z"
+          />
+        </svg>
+        <FolderOpened
+          v-else
+          aria-hidden="true"
+        />
       </button>
     </icon-tooltip>
     <icon-tooltip
@@ -39,7 +52,6 @@
       :content="t('menu.view.sourceCodeMode')"
       placement="left"
     >
-      <!-- Preserve the editor selection before the click handler switches modes. -->
       <button
         type="button"
         class="plain-button title-view-button"
@@ -47,10 +59,23 @@
         :aria-label="t('menu.view.sourceCodeMode')"
         :aria-pressed="sourceCode"
         :disabled="sourceDisabled"
-        @mousedown="keepEditorFocus"
-        @click.stop="toggleSourceCode"
+        @mousedown="handleSourceMouseDown"
+        @click="handleSourceClick"
       >
-        <EditPen aria-hidden="true" />
+        <svg
+          v-if="sourceCode"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path
+            fill="currentColor"
+            d="M4 20h4l10.5-10.5-4-4L4 16v4Zm16.7-12.7a1 1 0 0 0 0-1.4l-2.6-2.6a1 1 0 0 0-1.4 0L15 5l4 4 1.7-1.7Z"
+          />
+        </svg>
+        <EditPen
+          v-else
+          aria-hidden="true"
+        />
       </button>
     </icon-tooltip>
   </div>
@@ -85,29 +110,22 @@ const toggleLayout = (entry: 'showSideBar' | 'showFavorites'): void => {
   layoutStore.DISPATCH_LAYOUT_MENU_ITEMS()
 }
 
-let preservedSelection: Range | null = null
-
-const keepEditorFocus = (event: MouseEvent): void => {
-  event.preventDefault()
-  if (event.button !== 0 || preferencesStore.sourceCode) {
-    preservedSelection = null
-    return
-  }
-  const selection = window.getSelection()
-  preservedSelection =
-    selection && selection.rangeCount > 0 ? selection.getRangeAt(0).cloneRange() : null
-}
-
 const toggleSourceCode = (): void => {
   if (sourceDisabled.value) return
-  if (!preferencesStore.sourceCode && preservedSelection) {
-    const selection = window.getSelection()
-    selection?.removeAllRanges()
-    selection?.addRange(preservedSelection)
-  }
-  preservedSelection = null
   preferencesStore.TOGGLE_VIEW_MODE('sourceCode')
   preferencesStore.DISPATCH_EDITOR_VIEW_STATE({ sourceCode: preferencesStore.sourceCode })
+}
+
+const handleSourceMouseDown = (event: MouseEvent): void => {
+  if (event.button !== 0) return
+  event.preventDefault()
+  event.stopPropagation()
+  toggleSourceCode()
+}
+
+const handleSourceClick = (event: MouseEvent): void => {
+  event.stopPropagation()
+  if (event.detail === 0) toggleSourceCode()
 }
 </script>
 
@@ -144,7 +162,7 @@ const toggleSourceCode = (): void => {
 
   &.active {
     color: var(--themeColor);
-    background: var(--themeColor20);
+    background: transparent;
   }
 
   &:focus-visible {
