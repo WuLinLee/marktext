@@ -34,6 +34,7 @@
 
     <div
       v-if="contentsOnly || expanded"
+      ref="childrenContainer"
       class="favorite-folder-children"
     >
       <div
@@ -51,35 +52,41 @@
         {{ t('sideBar.tree.unavailableFolder') }}
       </div>
       <template v-else>
-        <favorite-folder-node
-          v-for="child in resolved.folders"
+        <template
+          v-for="child in orderedChildren"
           :key="child.pathname"
-          :folder="child"
-          :depth="depth + 1"
-          @open-file="emit('open-file', $event)"
-        />
-        <div
-          v-for="file in resolved.files"
-          :key="file.pathname"
-          class="favorite-tree-row file"
-          :style="{ paddingLeft: `${depth * 14 + 36}px` }"
-          role="button"
-          tabindex="0"
-          :title="file.pathname"
-          @click="emit('open-file', file.pathname)"
-          @keydown.enter.self="emit('open-file', file.pathname)"
-          @keydown.space.self.prevent="emit('open-file', file.pathname)"
         >
-          <el-icon
-            class="folder-kind-icon"
-            aria-hidden="true"
+          <favorite-folder-node
+            v-if="child.isDirectory"
+            :folder="child"
+            :depth="depth + 1"
+            :scroll-container="scrollContainer ?? null"
+            :data-favorite-order-id="child.pathname"
+            @open-file="emit('open-file', $event)"
+          />
+          <div
+            v-else
+            class="favorite-tree-row file"
+            :style="{ paddingLeft: `${depth * 14 + 36}px` }"
+            role="button"
+            tabindex="0"
+            :title="child.pathname"
+            :data-favorite-order-id="child.pathname"
+            @click="emit('open-file', child.pathname)"
+            @keydown.enter.self="emit('open-file', child.pathname)"
+            @keydown.space.self.prevent="emit('open-file', child.pathname)"
           >
-            <Document />
-          </el-icon>
-          <span class="favorite-tree-name">{{ file.name }}</span>
-        </div>
+            <el-icon
+              class="folder-kind-icon"
+              aria-hidden="true"
+            >
+              <Document />
+            </el-icon>
+            <span class="favorite-tree-name">{{ child.name }}</span>
+          </div>
+        </template>
         <div
-          v-if="!resolved.folders.length && !resolved.files.length"
+          v-if="!orderedChildren.length"
           class="favorite-tree-status"
           :style="{ paddingLeft: `${depth * 14 + 18}px` }"
         >
@@ -91,17 +98,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowRight, Document, Folder } from '@element-plus/icons-vue'
 import { useProjectStore } from '@/store/project'
 import type { TreeFolderNode } from '@/components/sideBar/types'
 import { loadFavoriteFolder } from '../fsTree'
+import { favoriteKey, useFavoritesStore } from '../store'
+import { orderFavoriteChildren } from '../model'
+import { useDragReorder } from '@/components/useTabReorder'
 
 const props = defineProps<{
   folder: TreeFolderNode
   depth: number
   contentsOnly?: boolean
+  scrollContainer?: HTMLElement | null
 }>()
 
 const emit = defineEmits<{
@@ -110,10 +121,12 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const projectStore = useProjectStore()
+const favoritesStore = useFavoritesStore()
 const expanded = ref(false)
 const loading = ref(false)
 const loadError = ref(false)
 const externalFolder = ref<TreeFolderNode | null>(null)
+const childrenContainer = ref<HTMLElement | null>(null)
 
 const projectFolder = computed<TreeFolderNode | undefined>(() => {
   // Reading treeVersion keeps this binding live when the project watcher updates children.
@@ -125,6 +138,32 @@ const projectFolder = computed<TreeFolderNode | undefined>(() => {
 const resolved = computed<TreeFolderNode>(() =>
   projectFolder.value ?? externalFolder.value ?? props.folder
 )
+const orderedChildren = computed(() => {
+  const folder = resolved.value
+  return orderFavoriteChildren(
+    folder.folders,
+    folder.files,
+    favoritesStore.folderOrders[favoriteKey(folder.pathname)],
+    favoriteKey
+  )
+})
+
+useDragReorder(childrenContainer, toRef(props, 'scrollContainer'), {
+  direction: 'vertical',
+  itemAttribute: 'data-favorite-order-id',
+  canMove: (element, handle) => {
+    const row = handle?.closest('.favorite-tree-row')
+    return !!row && (row === element || row.parentElement === element)
+  },
+  onDrop: (fromId, toId) => {
+    favoritesStore.reorderFavoriteFolderChildren(
+      resolved.value.pathname,
+      orderedChildren.value.map((child) => child.pathname),
+      fromId,
+      toId
+    )
+  }
+})
 
 const loadExternal = async(): Promise<void> => {
   loading.value = true

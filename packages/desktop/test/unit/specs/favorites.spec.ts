@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import {
+  FAVORITES_ORDER_STORAGE_KEY,
   FAVORITES_STORAGE_KEY,
+  decodeFavoriteFolderOrders,
   decodeFavorites,
+  encodeFavoriteFolderOrders,
   encodeFavorites,
+  orderFavoriteChildren,
+  reorderPathList,
   type FavoriteEntry
 } from '@/features/favorites/model'
 import { useFavoritesStore } from '@/features/favorites/store'
@@ -52,6 +57,54 @@ describe('favorites model', () => {
       { pathname: 'D:\\notes\\docs', name: 'docs', kind: 'folder', addedAt: 0 }
     ])
     expect(decodeFavorites(encodeFavorites(entries))).toEqual(entries)
+  })
+
+  it('sanitizes persisted folder ordering and preserves unknown children last', () => {
+    expect(decodeFavoriteFolderOrders('{')).toEqual({})
+    expect(decodeFavoriteFolderOrders('{"version":2,"folders":[]}')).toEqual({})
+    expect(
+      decodeFavoriteFolderOrders(
+        JSON.stringify({
+          version: 1,
+          folders: {
+            root: ['b.md', 'b.md', '', 42, 'a.md'],
+            invalid: 'not-an-array'
+          }
+        })
+      )
+    ).toEqual({ root: ['b.md', 'a.md'] })
+
+    const orders = { root: ['b.md', 'a.md'] }
+    expect(decodeFavoriteFolderOrders(encodeFavoriteFolderOrders(orders))).toEqual(orders)
+  })
+
+  it('orders folder children by saved order and appends new entries in default order', () => {
+    const folders = [
+      { pathname: '/x/folder-a' },
+      { pathname: '/x/folder-b' }
+    ]
+    const files = [
+      { pathname: '/x/file-a.md' },
+      { pathname: '/x/file-b.md' }
+    ]
+    const keyOf = (pathname: string): string => pathname
+    expect(
+      orderFavoriteChildren(
+        folders,
+        files,
+        ['/x/file-b.md', '/x/folder-b', '/x/file-a.md'],
+        keyOf
+      ).map((item) => item.pathname)
+    ).toEqual(['/x/file-b.md', '/x/folder-b', '/x/file-a.md', '/x/folder-a'])
+  })
+
+  it('moves a path before the drop sibling or to the end and rejects unknown sources', () => {
+    const paths = ['a', 'b', 'c', 'd']
+    const keyOf = (pathname: string): string => pathname
+    expect(reorderPathList(paths, 'a', 'c', keyOf)).toEqual(['b', 'a', 'c', 'd'])
+    expect(reorderPathList(paths, 'd', 'b', keyOf)).toEqual(['a', 'd', 'b', 'c'])
+    expect(reorderPathList(paths, 'a', null, keyOf)).toEqual(['b', 'c', 'd', 'a'])
+    expect(reorderPathList(paths, 'missing', 'b', keyOf)).toBe(paths)
   })
 })
 
@@ -107,6 +160,60 @@ describe('global favorites store', () => {
     expect(saved.version).toBe(1)
     expect(saved.items).toHaveLength(2)
     expect(saved.items.map((item: FavoriteEntry) => item.kind)).toEqual(['file', 'folder'])
+  })
+
+  it('persists top-level favorite order including folders', () => {
+    const store = useFavoritesStore()
+    store.addFavorite('D:\\notes\\a.md', 'file')
+    store.addFavorite('D:\\notes\\docs', 'folder')
+    store.addFavorite('D:\\notes\\b.md', 'file')
+
+    expect(store.reorderFavorites('D:\\notes\\b.md', 'D:\\notes\\a.md')).toBe(true)
+    expect(store.favorites.map((item) => item.pathname)).toEqual([
+      'D:\\notes\\b.md',
+      'D:\\notes\\a.md',
+      'D:\\notes\\docs'
+    ])
+
+    setActivePinia(createPinia())
+    expect(useFavoritesStore().favorites.map((item) => item.pathname)).toEqual([
+      'D:\\notes\\b.md',
+      'D:\\notes\\a.md',
+      'D:\\notes\\docs'
+    ])
+  })
+
+  it('persists folder child order only inside that parent folder', () => {
+    const store = useFavoritesStore()
+    const current = ['D:\\notes\\docs', 'D:\\notes\\a.md', 'D:\\notes\\b.md']
+    expect(
+      store.reorderFavoriteFolderChildren(
+        'D:\\notes',
+        current,
+        'D:\\notes\\b.md',
+        'D:\\notes\\docs'
+      )
+    ).toBe(true)
+    expect(store.folderOrders['d:\\notes']).toEqual([
+      'D:\\notes\\b.md',
+      'D:\\notes\\docs',
+      'D:\\notes\\a.md'
+    ])
+    expect(
+      store.reorderFavoriteFolderChildren(
+        'D:\\notes',
+        current,
+        'D:\\other\\outside.md',
+        'D:\\notes\\docs'
+      )
+    ).toBe(false)
+    expect(store.folderOrders['d:\\other']).toBeUndefined()
+    expect(JSON.parse(window.localStorage.getItem(FAVORITES_ORDER_STORAGE_KEY) ?? '{}')).toEqual({
+      version: 1,
+      folders: {
+        'd:\\notes': ['D:\\notes\\b.md', 'D:\\notes\\docs', 'D:\\notes\\a.md']
+      }
+    })
   })
 })
 

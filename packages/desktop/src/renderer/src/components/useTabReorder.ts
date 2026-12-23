@@ -12,13 +12,24 @@ interface AutoScroller {
 // CSS pixels; tolerate pointer drift so a click is not swallowed as a drag (#4895).
 const DRAG_THRESHOLD_PX = 5
 
-export const useTabReorder = (
-  container: Ref<HTMLElement | null>,
-  scrollContainer: Ref<HTMLElement | null>,
+interface DragReorderOptions {
   direction: 'horizontal' | 'vertical'
-): void => {
-  const editorStore = useEditorStore()
+  itemAttribute?: string
+  canMove?: (element: Element, handle: Element | null) => boolean
+  onDrop: (fromId: string, toId: string | null) => void
+}
 
+export const useDragReorder = (
+  container: Readonly<Ref<HTMLElement | null>>,
+  scrollContainer: Readonly<Ref<HTMLElement | null | undefined>>,
+  options: DragReorderOptions
+): void => {
+  const {
+    direction,
+    itemAttribute = 'data-id',
+    canMove,
+    onDrop
+  } = options
   watch([container, scrollContainer], ([list, scroller], _previous, onCleanup) => {
     if (!list || !scroller) return
 
@@ -66,10 +77,16 @@ export const useTabReorder = (
       ignoreInputTextSelection: false,
       slideFactorX: DRAG_THRESHOLD_PX,
       slideFactorY: DRAG_THRESHOLD_PX,
-      moves: (element, _source, handle) =>
-        !!element?.hasAttribute('data-id') &&
-        !element.classList.contains('list-leave-active') &&
-        !handle?.closest('button')
+      moves: (element, _source, handle) => {
+        if (
+          !element?.hasAttribute(itemAttribute) ||
+          element.classList.contains('list-leave-active') ||
+          handle?.closest('button')
+        ) {
+          return false
+        }
+        return canMove ? canMove(element, handle ?? null) : true
+      }
     })
       .on('drag', (element) => {
         originalNext = element.nextSibling
@@ -80,13 +97,13 @@ export const useTabReorder = (
         restoreDomOrder(element, source)
       })
       .on('drop', (element, _target, source, sibling) => {
-        const fromId = element.getAttribute('data-id')
+        const fromId = element.getAttribute(itemAttribute)
         const toId = sibling?.classList.contains('gu-mirror')
           ? null
-          : sibling?.getAttribute('data-id') ?? null
+          : sibling?.getAttribute(itemAttribute) ?? null
 
         restoreDomOrder(element, source)
-        if (fromId) editorStore.EXCHANGE_TABS_BY_ID({ fromId, toId })
+        if (fromId) onDrop(fromId, toId)
       })
       .on('dragend', () => {
         stopAnimations()
@@ -107,4 +124,17 @@ export const useTabReorder = (
       drake.destroy()
     })
   }, { flush: 'post' })
+}
+
+export const useTabReorder = (
+  container: Readonly<Ref<HTMLElement | null>>,
+  scrollContainer: Readonly<Ref<HTMLElement | null>>,
+  direction: 'horizontal' | 'vertical'
+): void => {
+  const editorStore = useEditorStore()
+  useDragReorder(container, scrollContainer, {
+    direction,
+    itemAttribute: 'data-id',
+    onDrop: (fromId, toId) => editorStore.EXCHANGE_TABS_BY_ID({ fromId, toId })
+  })
 }

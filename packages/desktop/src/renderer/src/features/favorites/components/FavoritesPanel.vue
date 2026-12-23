@@ -4,16 +4,26 @@
       <span class="favorites-title">{{ t('sideBar.favorites.title') }}</span>
       <span v-if="favorites.length" class="favorites-count">{{ favorites.length }}</span>
     </div>
-    <div class="favorites-body">
+    <div
+      ref="favoritesBody"
+      class="favorites-body"
+    >
       <div v-if="!favorites.length" class="favorites-empty">
         <StarFilled aria-hidden="true" />
         <strong>{{ t('sideBar.favorites.empty') }}</strong>
         <span>{{ t('sideBar.favorites.hint') }}</span>
       </div>
-      <div v-else class="favorites-list" role="list">
-        <template
+      <div
+        v-else
+        ref="favoritesList"
+        class="favorites-list"
+        role="list"
+      >
+        <div
           v-for="item in favorites"
           :key="item.pathname"
+          class="favorite-root-item"
+          :data-favorite-order-id="item.pathname"
         >
           <div
             class="favorite-row"
@@ -79,18 +89,19 @@
               v-else
               :folder="resolvedFolder(item)"
               :depth="1"
+              :scroll-container="favoritesBody"
               contents-only
               @open-file="openTreeFile"
             />
           </div>
-        </template>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { ArrowRight, Document, Folder, StarFilled } from '@element-plus/icons-vue'
@@ -102,6 +113,7 @@ import type { FavoriteEntry } from '../model'
 import { favoriteKey, useFavoritesStore } from '../store'
 import { loadFavoriteFolder } from '../fsTree'
 import type { TreeFolderNode } from '@/components/sideBar/types'
+import { useDragReorder } from '@/components/useTabReorder'
 
 const { t } = useI18n()
 const favoritesStore = useFavoritesStore()
@@ -114,6 +126,20 @@ const expandedFolders = reactive(new Set<string>())
 const folderLoading = reactive(new Set<string>())
 const folderErrors = reactive<Record<string, boolean>>({})
 const folderCache = reactive<Record<string, TreeFolderNode>>({})
+const favoritesBody = ref<HTMLElement | null>(null)
+const favoritesList = ref<HTMLElement | null>(null)
+
+useDragReorder(favoritesList, favoritesBody, {
+  direction: 'vertical',
+  itemAttribute: 'data-favorite-order-id',
+  canMove: (element, handle) => {
+    const row = handle?.closest('.favorite-row')
+    return !!row && row.parentElement === element
+  },
+  onDrop: (fromId, toId) => {
+    favoritesStore.reorderFavorites(fromId, toId)
+  }
+})
 
 const syntheticFolder = (item: FavoriteEntry): TreeFolderNode => ({
   pathname: item.pathname,

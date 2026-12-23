@@ -59,11 +59,12 @@ jobs:
         run: |
           $tag = '${{ inputs.release_tag }}'
           if (-not $tag) { $tag = '${{ github.ref_name }}' }
+          $version = (Get-Content -Raw -LiteralPath 'packages/desktop/package.json' | ConvertFrom-Json).version
           $source = Get-ChildItem -Path dist -Filter '*setup.exe' | Select-Object -First 1
           if (-not $source) { throw 'Cloud-built installer was not found in dist' }
           $assetDir = Join-Path $env:RUNNER_TEMP 'favorites-release-assets'
           New-Item -ItemType Directory -Path $assetDir -Force | Out-Null
-          $assetName = 'marktext-favorites-win-x64-0.24.0-setup.exe'
+          $assetName = "marktext-favorites-win-x64-$version-setup.exe"
           $asset = Join-Path $assetDir $assetName
           Copy-Item -LiteralPath $source.FullName -Destination $asset -Force
           $hash = (Get-FileHash -LiteralPath $asset -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -71,7 +72,7 @@ jobs:
           "$hash  $assetName" | Set-Content -LiteralPath $checksum -Encoding ascii
           gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null | Out-Null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $tag $asset $checksum --repo $env:GITHUB_REPOSITORY --title 'MarkText Favorites v0.24.0' --generate-notes --latest
+            gh release create $tag $asset $checksum --repo $env:GITHUB_REPOSITORY --title "MarkText Favorites v$version" --generate-notes --latest
           } else {
             gh release upload $tag $asset $checksum --repo $env:GITHUB_REPOSITORY --clobber
           }
