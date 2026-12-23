@@ -70,7 +70,6 @@
           :mode-changing="!!currentFile?.modeChanging"
           @toggle-reading="setReadingMode"
         />
-        <view-controls v-if="showCustomTitleBar" />
       </div>
       <div
         v-if="titleBarStyle === 'custom' && !isFullScreen && !isOsx"
@@ -158,7 +157,6 @@ import { useI18n } from 'vue-i18n'
 import { ArrowRight } from '@element-plus/icons-vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import DocumentStatistics from './documentStatistics.vue'
-import ViewControls from './viewControls.vue'
 import type { FileWordCount } from '@shared/types/files'
 
 interface ProjectInfo {

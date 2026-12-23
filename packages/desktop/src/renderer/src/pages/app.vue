@@ -29,6 +29,7 @@
         :text-direction="textDirection"
         :platform="platform"
       />
+      <view-controls v-if="showViewControls" />
       <command-palette />
       <about-dialog />
       <export-setting-dialog />
@@ -46,6 +47,7 @@ import { addStyles, addThemeStyle, addCustomStyle, type AddStylesOptions } from 
 import Recent from '@/components/recent/index.vue'
 import EditorWithTabs from '@/components/editorWithTabs/index.vue'
 import TitleBar from '@/components/titleBar/index.vue'
+import ViewControls from '@/components/titleBar/viewControls.vue'
 import SideBar from '@/components/sideBar/index.vue'
 import AboutDialog from '@/components/about/index.vue'
 import CommandPalette from '@/components/commandPalette/index.vue'
@@ -78,7 +80,8 @@ const timer = ref<ReturnType<typeof setTimeout> | null>(null)
 
 const { windowActive, platform, init } = storeToRefs(mainStore)
 const { showTabBar } = storeToRefs(layoutStore)
-const { sourceCode, theme, customCss, textDirection, zoom } = storeToRefs(preferencesStore)
+const { sourceCode, theme, customCss, textDirection, zoom, titleBarStyle } =
+  storeToRefs(preferencesStore)
 const { projectTree } = storeToRefs(projectStore)
 const { currentFile, selectionWordCount } = storeToRefs(editorStore)
 
@@ -113,6 +116,9 @@ const muyaIndexCursor = computed<Record<string, unknown> | undefined>(
 const hasCurrentFile = computed<boolean>(() => {
   return currentFile.value?.markdown !== undefined
 })
+const showViewControls = computed(
+  () => init.value && titleBarStyle.value === 'custom' && platform.value !== 'darwin'
+)
 
 watch(theme, (value, oldValue) => {
   if (value !== oldValue) {

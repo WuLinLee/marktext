@@ -1,49 +1,60 @@
 <template>
-  <div
-    class="title-view-controls"
-    role="toolbar"
-    :aria-label="t('menu.view.view')"
-  >
-    <icon-tooltip :content="t('menu.view.toggleSidebar')">
-      <button
-        type="button"
-        class="plain-button title-view-button"
-        :class="{ active: filesActive }"
-        :aria-label="t('menu.view.toggleSidebar')"
-        :aria-pressed="filesActive"
-        @click.stop="toggleLayout('showSideBar')"
+  <div class="view-controls-dock">
+    <div
+      class="title-view-controls"
+      role="toolbar"
+      :aria-label="t('menu.view.view')"
+    >
+      <icon-tooltip
+        :content="t('menu.view.toggleSidebar')"
+        placement="left"
       >
-        <FolderOpened aria-hidden="true" />
-      </button>
-    </icon-tooltip>
-    <icon-tooltip :content="t('menu.view.toggleFavorites')">
-      <button
-        type="button"
-        class="plain-button title-view-button"
-        :class="{ active: favoritesActive }"
-        :aria-label="t('menu.view.toggleFavorites')"
-        :aria-pressed="favoritesActive"
-        @click.stop="toggleLayout('showFavorites')"
+        <button
+          type="button"
+          class="plain-button title-view-button"
+          :class="{ active: filesActive }"
+          :aria-label="t('menu.view.toggleSidebar')"
+          :aria-pressed="filesActive"
+          @click.stop="toggleLayout('showSideBar')"
+        >
+          <FolderOpened aria-hidden="true" />
+        </button>
+      </icon-tooltip>
+      <icon-tooltip
+        :content="t('menu.view.toggleFavorites')"
+        placement="left"
       >
-        <StarFilled v-if="favoritesActive" aria-hidden="true" />
-        <Star v-else aria-hidden="true" />
-      </button>
-    </icon-tooltip>
-    <icon-tooltip :content="t('menu.view.sourceCodeMode')">
-      <!-- Preserve the editor selection before the click handler switches modes. -->
-      <button
-        type="button"
-        class="plain-button title-view-button"
-        :class="{ active: sourceCode }"
-        :aria-label="t('menu.view.sourceCodeMode')"
-        :aria-pressed="sourceCode"
-        :disabled="sourceDisabled"
-        @mousedown="keepEditorFocus"
-        @click.stop="toggleSourceCode"
+        <button
+          type="button"
+          class="plain-button title-view-button"
+          :class="{ active: favoritesActive }"
+          :aria-label="t('menu.view.toggleFavorites')"
+          :aria-pressed="favoritesActive"
+          @click.stop="toggleLayout('showFavorites')"
+        >
+          <StarFilled v-if="favoritesActive" aria-hidden="true" />
+          <Star v-else aria-hidden="true" />
+        </button>
+      </icon-tooltip>
+      <icon-tooltip
+        :content="t('menu.view.sourceCodeMode')"
+        placement="left"
       >
-        <EditPen aria-hidden="true" />
-      </button>
-    </icon-tooltip>
+        <!-- Preserve the editor selection before the click handler switches modes. -->
+        <button
+          type="button"
+          class="plain-button title-view-button"
+          :class="{ active: sourceCode }"
+          :aria-label="t('menu.view.sourceCodeMode')"
+          :aria-pressed="sourceCode"
+          :disabled="sourceDisabled"
+          @mousedown="keepEditorFocus"
+          @click.stop="toggleSourceCode"
+        >
+          <EditPen aria-hidden="true" />
+        </button>
+      </icon-tooltip>
+    </div>
   </div>
 </template>
 
@@ -88,13 +99,41 @@ const toggleSourceCode = (): void => {
 </script>
 
 <style scoped>
-.title-view-controls {
-  display: flex;
-  align-items: center;
-  flex: 0 0 auto;
-  gap: 2px;
-  height: 100%;
+.view-controls-dock {
+  position: fixed;
+  right: 8px;
+  bottom: 8px;
+  z-index: 120;
+  width: 34px;
+  height: 34px;
   -webkit-app-region: no-drag;
+}
+
+.title-view-controls {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid var(--floatBorderColor);
+  border-radius: 10px;
+  background: var(--floatBgColor);
+  box-shadow: var(--floatShadow);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(6px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+  -webkit-app-region: no-drag;
+}
+
+.view-controls-dock:hover .title-view-controls,
+.view-controls-dock:has(.title-view-button:focus-visible) .title-view-controls {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(0);
 }
 
 .title-view-button {
