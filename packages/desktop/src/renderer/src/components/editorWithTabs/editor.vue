@@ -1209,10 +1209,30 @@ const scrollToCursor = (duration = 300) => {
   })
 }
 
-const scrollToCursorAtRatio = (ratio: number) => {
+interface SourceModeHandoff {
+  selection: TSelectionState | null
+  ratio: number | null
+}
+
+const finishSourceModeHandoff = (handoff: SourceModeHandoff) => {
   nextTick(() => {
+    if (sourceCode.value) return
+    const ed = editor.value
+    if (!ed) return
+    ed.domNode.focus({ preventScroll: true })
+    if (handoff.selection) {
+      if (!ed.setSelection(handoff.selection)) ed.focus()
+    } else {
+      ed.focus()
+    }
     if (revealingAnchor) return
+    const ratio = handoff.ratio
+    if (ratio == null) {
+      scrollToCursor(0)
+      return
+    }
     const apply = (): boolean => {
+      if (sourceCode.value || revealingAnchor) return true
       const container = getScrollContainer()
       if (!container) return false
       const y = getCursorY()
@@ -1228,7 +1248,11 @@ const scrollToCursorAtRatio = (ratio: number) => {
       container.scrollTop = scrollTop
       return true
     }
-    if (!apply()) requestAnimationFrame(() => apply())
+    if (!apply()) {
+      requestAnimationFrame(() => {
+        if (!apply()) scrollToCursor(0)
+      })
+    }
   })
 }
 
@@ -1567,7 +1591,7 @@ const handleFileChange = (payload: unknown) => {
   if (!editor.value) return
   const container = getScrollContainer()
   if (!container) return
-  let sourceViewportRatio: number | null = null
+  let sourceHandoff: SourceModeHandoff | null = null
 
   if (typeof newMarkdown === 'string') {
     captureHeadingFolds()
@@ -1609,13 +1633,17 @@ const handleFileChange = (payload: unknown) => {
       editorStore.UPDATE_TOC(editor.value.getTOC())
       // Map the CodeMirror `{ line, ch }` cursor onto a block-key cursor so the
       // WYSIWYG caret lands where the source-mode cursor was (PG2).
-      if (
-        isIndexCursor(muyaIndexCursor) &&
-        editor.value.setCursorByOffset(muyaIndexCursor)
-      ) {
+      let sourceViewportRatio: number | null = null
+      const restoredCursor =
+        isIndexCursor(muyaIndexCursor) && editor.value.setCursorByOffset(muyaIndexCursor)
+      if (restoredCursor) {
         sourceViewportRatio = id ? takeModeViewportAnchor(id, 'rendered') : null
       } else {
         clearModeViewportAnchor()
+      }
+      sourceHandoff = {
+        selection: editor.value.getSelectionState(),
+        ratio: sourceViewportRatio
       }
     } else if (isReload) {
       // Keep external disk reloads undoable, restoring the pre-reload document on the first undo.
@@ -1675,10 +1703,10 @@ const handleFileChange = (payload: unknown) => {
   if (typeof scrollTop === 'number') {
     // The synchronous rebuild and rAF scroll restore finish before paint; hiding here forces a second layout (#5860).
     scrollToCords(scrollTop)
-  } else if (sourceViewportRatio != null) {
+  } else if (sourceHandoff) {
     container.style.visibility = 'visible'
     container.style.pointerEvents = 'auto'
-    scrollToCursorAtRatio(sourceViewportRatio)
+    finishSourceModeHandoff(sourceHandoff)
   } else {
     container.style.visibility = 'visible'
     container.style.pointerEvents = 'auto'
