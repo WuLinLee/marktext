@@ -2,6 +2,7 @@ import type Content from '../block/base/content';
 import type { ScrollPage } from '../block/scrollPage';
 import type { TState } from '../state/types';
 import type { ITextSelectionState } from './types';
+import diff from 'fast-diff';
 import { contentPath } from './state';
 import { SelectionType } from './types';
 
@@ -217,6 +218,71 @@ function _lineColAt(markdown: string, idx: number): IIndexPosition {
     const lastNewline = markdown.lastIndexOf('\n', idx - 1);
 
     return { line, ch: idx - (lastNewline + 1) };
+}
+
+function _offsetAtLineCol(markdown: string, position: IIndexPosition): number {
+    const line = Number.isFinite(position.line) ? Math.max(Math.floor(position.line), 0) : 0;
+    let lineStart = 0;
+    for (let current = 0; current < line; current++) {
+        const newline = markdown.indexOf('\n', lineStart);
+        if (newline === -1)
+            return markdown.length;
+        lineStart = newline + 1;
+    }
+    const lineEnd = markdown.indexOf('\n', lineStart);
+    const lineLength = (lineEnd === -1 ? markdown.length : lineEnd) - lineStart;
+    const ch = Number.isFinite(position.ch) ? Math.floor(position.ch) : 0;
+    return lineStart + Math.min(Math.max(ch, 0), lineLength);
+}
+
+/**
+ * Translate a cursor from the normalized Markdown produced by the WYSIWYG
+ * serializer back to the original source text. Consecutive blank lines (and
+ * other whitespace normalized by the serializer) make raw offsets differ.
+ */
+export function mapCursorToSource(
+    normalizedMarkdown: string,
+    sourceMarkdown: string,
+    cursor: IIndexCursor,
+): IIndexCursor {
+    if (normalizedMarkdown === sourceMarkdown)
+        return cursor;
+
+    const changes = diff(normalizedMarkdown, sourceMarkdown);
+    const mapOffset = (target: number): number => {
+        const bounded = Math.min(Math.max(target, 0), normalizedMarkdown.length);
+        let normalizedOffset = 0;
+        let sourceOffset = 0;
+        for (const [operation, text] of changes) {
+            const length = text.length;
+            if (operation === 0) {
+                if (bounded < normalizedOffset + length)
+                    return sourceOffset + bounded - normalizedOffset;
+                normalizedOffset += length;
+                sourceOffset += length;
+            }
+            else if (operation === -1) {
+                if (bounded < normalizedOffset + length)
+                    return sourceOffset;
+                normalizedOffset += length;
+            }
+            else if (operation === 1) {
+                sourceOffset += length;
+            }
+        }
+        return sourceOffset;
+    };
+    const mapPosition = (position: IIndexPosition | null): IIndexPosition | null => {
+        if (!position)
+            return null;
+        const sourceOffset = mapOffset(_offsetAtLineCol(normalizedMarkdown, position));
+        return _lineColAt(sourceMarkdown, sourceOffset);
+    };
+
+    return {
+        anchor: mapPosition(cursor.anchor),
+        focus: mapPosition(cursor.focus),
+    };
 }
 
 function _findOffsetInMarkdown(

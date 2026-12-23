@@ -30,6 +30,7 @@ import {
     injectSentinels,
     injectStateSentinels,
     locateSentinelOffsets,
+    mapCursorToSource,
     resolveSentinelCursor,
 } from './selection/offsetCursor';
 import { createTextSelectionState } from './selection/state';
@@ -1124,15 +1125,17 @@ export class Muya {
 
     /**
      * Restore a source-mode line/ch cursor without changing the document or
-     * undo history. Returns false when the cursor cannot be resolved.
+     * undo history. Supply `sourceMarkdown` when the source editor's raw text
+     * differs from the normalized WYSIWYG serialization. Returns false when the
+     * cursor cannot be resolved.
      */
-    setCursorByOffset(indexCursor: IIndexCursor): boolean {
+    setCursorByOffset(indexCursor: IIndexCursor, sourceMarkdown?: string): boolean {
         const { scrollPage } = this.editor;
         if (!scrollPage)
             return false;
 
         const cleanMarkdown = this.getMarkdown();
-        const sentinelMarkdown = injectSentinels(cleanMarkdown, indexCursor);
+        const sentinelMarkdown = injectSentinels(sourceMarkdown ?? cleanMarkdown, indexCursor);
         if (sentinelMarkdown == null)
             return false;
 
@@ -1153,9 +1156,11 @@ export class Muya {
 
     /**
      * Read the selection as source-mode line/ch positions without changing the
-     * document or undo history. Returns null when it cannot be located.
+     * document or undo history. Supply `sourceMarkdown` to translate normalized
+     * serialization offsets back to raw source offsets. Returns null when it
+     * cannot be located.
      */
-    getCursorOffset(): IIndexCursor | null {
+    getCursorOffset(sourceMarkdown?: string): IIndexCursor | null {
         const selection = this.editor.selection.getTextSelection();
         if (!selection)
             return null;
@@ -1170,8 +1175,10 @@ export class Muya {
 
         const sentinelMarkdown
             = this.editor.jsonState.getMarkdownFromState(sentinelState);
-
-        return locateSentinelOffsets(sentinelMarkdown);
+        const cursor = locateSentinelOffsets(sentinelMarkdown);
+        if (!cursor || !sourceMarkdown)
+            return cursor;
+        return mapCursorToSource(this.getMarkdown(), sourceMarkdown, cursor);
     }
 
     private _handleGithubAlertParagraph(block: Parent, label: string | undefined): boolean {

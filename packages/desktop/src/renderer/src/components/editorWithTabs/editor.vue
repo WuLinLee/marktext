@@ -763,7 +763,8 @@ watch(
         editor.value.flush()
         // Save a source-markdown cursor before the source view mounts and moves focus.
         if (currentFile.value) {
-          currentFile.value.muyaIndexCursor = editor.value.getCursorOffset() ?? null
+          currentFile.value.muyaIndexCursor =
+            editor.value.getCursorOffset(currentFile.value.markdown) ?? null
           const ratio = getCursorViewportAnchor()
           if (ratio === null) clearModeViewportAnchor()
           else rememberModeViewportAnchor(currentFile.value.id, 'source', ratio)
@@ -1635,7 +1636,8 @@ const handleFileChange = (payload: unknown) => {
       // WYSIWYG caret lands where the source-mode cursor was (PG2).
       let sourceViewportRatio: number | null = null
       const restoredCursor =
-        isIndexCursor(muyaIndexCursor) && editor.value.setCursorByOffset(muyaIndexCursor)
+        isIndexCursor(muyaIndexCursor) &&
+        editor.value.setCursorByOffset(muyaIndexCursor, newMarkdown)
       if (restoredCursor) {
         sourceViewportRatio = id ? takeModeViewportAnchor(id, 'rendered') : null
       } else {
@@ -1674,7 +1676,7 @@ const handleFileChange = (payload: unknown) => {
         // first interaction after load): fall back to a caret-only remap. The
         // engine runs its own setContent dance internally, so restore the
         // history after.
-        editor.value.setCursorByOffset(muyaIndexCursor)
+        editor.value.setCursorByOffset(muyaIndexCursor, newMarkdown)
       }
       const savedEngineHistory = id ? engineHistoryByTab.get(id) : undefined
       if (savedEngineHistory) {

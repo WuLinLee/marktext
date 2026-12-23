@@ -3,7 +3,7 @@ import type { IResolvedTextSelection } from '../selection/types';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Muya } from '../muya';
-import { injectStateSentinels, locateSentinelOffsets } from '../selection/offsetCursor';
+import { injectStateSentinels, locateSentinelOffsets, mapCursorToSource } from '../selection/offsetCursor';
 import { createTextSelectionState } from '../selection/state';
 import { SelectionDirection } from '../selection/types';
 
@@ -80,6 +80,29 @@ describe('muya.getCursorOffset() (Phase G — G7)', () => {
         expect(cursor).not.toBeNull();
         expect(cursor!.anchor).toEqual(target);
         expect(cursor!.focus).toEqual(target);
+    });
+
+    it('maps normalized serialization positions back to raw blank-line offsets', () => {
+        const source = '| a |\n\n\n\n## heading\nbody\n';
+        const normalized = '| a |\n\n## heading\nbody\n';
+        const cursor = {
+            anchor: { line: 2, ch: 3 },
+            focus: { line: 2, ch: 7 },
+        };
+        expect(mapCursorToSource(normalized, source, cursor)).toEqual({
+            anchor: { line: 4, ch: 3 },
+            focus: { line: 4, ch: 7 },
+        });
+    });
+
+    it('round-trips raw source coordinates across collapsed blank lines', () => {
+        const source = '| a |\n\n\n\n## heading\nbody\n';
+        const muya = bootMuya(source);
+        const target = { line: 4, ch: 3 };
+        expect(
+            muya.setCursorByOffset({ anchor: target, focus: target }, source),
+        ).toBe(true);
+        expect(muya.getCursorOffset(source)).toEqual({ anchor: target, focus: target });
     });
 
     it('resolves a non-collapsed selection within a block to anchor/focus offsets', () => {
