@@ -30,6 +30,13 @@ import { adjustCursor, isWindows } from '../../util'
 import { getSourceExtraKeys } from '../../codeMirror/keybindings'
 import bus from '../../bus'
 import { oneDarkThemes, railscastsThemes } from '@/config'
+import {
+  clearModeViewportAnchor,
+  getViewportAnchoredScrollTop,
+  getViewportRatio,
+  rememberModeViewportAnchor,
+  takeModeViewportAnchor
+} from '@/util/sourceModeScroll'
 
 interface MuyaIndexCursorLike {
   anchor: CodeMirror.Position
@@ -67,6 +74,30 @@ const { currentFile: currentTab } = storeToRefs(editorStore)
 const isValidMuyaIndexCursor = (cursor: unknown): cursor is MuyaIndexCursorLike => {
   const c = cursor as MuyaIndexCursorLike | null | undefined
   return !!(c && c.anchor && c.focus)
+}
+
+const getSourceCursorViewportRatio = (
+  cm: CodeMirror.Editor,
+  container: HTMLElement
+): number | null => {
+  const coords = cm.cursorCoords(cm.getCursor('head'), 'window')
+  return getViewportRatio(coords.top, container.getBoundingClientRect().top, container.clientHeight)
+}
+
+const scrollSourceCursorToViewportRatio = (
+  cm: CodeMirror.Editor,
+  container: HTMLElement,
+  ratio: number
+): void => {
+  const coords = cm.cursorCoords(cm.getCursor('head'), 'window')
+  const rect = container.getBoundingClientRect()
+  const scrollTop = getViewportAnchoredScrollTop(
+    container.scrollTop + coords.top - rect.top,
+    container.clientHeight,
+    container.scrollHeight,
+    ratio
+  )
+  if (scrollTop != null) container.scrollTop = scrollTop
 }
 
 watch(
@@ -420,6 +451,7 @@ onMounted(() => {
   const { markdown, muyaIndexCursor, textDirection } = props
   const container = sourceCodeContainer.value
   if (!container) return
+  const viewportRatio = id ? takeModeViewportAnchor(id, 'source') : null
   const codeMirrorConfig: Record<string, unknown> = {
     value: markdown,
     lineNumbers: sourceCodeLineNumbers.value,
@@ -457,7 +489,24 @@ onMounted(() => {
 
   if (isValidMuyaIndexCursor(muyaIndexCursor)) {
     const { anchor, focus } = muyaIndexCursor
-    codeMirrorInstance.setSelection(anchor, focus, { scroll: true })
+    codeMirrorInstance.setSelection(anchor, focus, { scroll: viewportRatio == null })
+    if (viewportRatio != null) {
+      requestAnimationFrame(() => {
+        if (
+          viewDestroyed.value ||
+          editor.value !== codeMirrorInstance ||
+          !sourceCodeContainer.value
+        ) {
+          return
+        }
+        codeMirrorInstance.refresh()
+        scrollSourceCursorToViewportRatio(
+          codeMirrorInstance,
+          sourceCodeContainer.value,
+          viewportRatio
+        )
+      })
+    }
   } else {
     setCursorAtFirstLine(codeMirrorInstance)
   }
@@ -490,6 +539,14 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  const viewportRatio =
+    editor.value && sourceCodeContainer.value
+      ? getSourceCursorViewportRatio(editor.value, sourceCodeContainer.value)
+      : null
+  clearModeViewportAnchor()
+  if (tabId.value && viewportRatio != null) {
+    rememberModeViewportAnchor(tabId.value, 'rendered', viewportRatio)
+  }
   releaseViewState?.()
   editor.value?.off('cursorActivity', documentViewChanged)
   resizeObserver?.disconnect()

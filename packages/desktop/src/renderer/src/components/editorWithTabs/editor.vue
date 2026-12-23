@@ -123,6 +123,13 @@ import { createMuyaShortcutResolvers } from '@/util/muyaShortcuts'
 import { useCommandCenterStore } from '@/store/commandCenter'
 import { exportStyledHTML, type HeaderFooterPart } from '@/util/exportHtml'
 import { applyCursor, isIndexCursor } from '@/util/cursor'
+import {
+  clearModeViewportAnchor,
+  getViewportAnchoredScrollTop,
+  getViewportRatio,
+  rememberModeViewportAnchor,
+  takeModeViewportAnchor
+} from '@/util/sourceModeScroll'
 import EditorSearch from '../search/index.vue'
 import MediaViewer from '../mediaViewer/index.vue'
 import bus from '@/bus'
@@ -722,6 +729,7 @@ watch(spellcheckerLanguage, (value, oldValue) => {
 
 watch(currentFile, (value, oldValue) => {
   if (value && value !== oldValue) {
+    clearModeViewportAnchor()
     scrollToCursor(0)
     if (editor.value) {
       editor.value.hideAllFloatTools()
@@ -736,7 +744,10 @@ watch(
   sourceCode,
   (value, oldValue) => {
     if (value && value !== oldValue) {
-      if (editor.value?.isReadOnly) return
+      if (editor.value?.isReadOnly) {
+        clearModeViewportAnchor()
+        return
+      }
       // The viewer holds a rendering of a document that is about to stop being
       // shown, and holds the editor behind it inert while it is up.
       mediaViewer.value?.close()
@@ -753,6 +764,11 @@ watch(
         // Save a source-markdown cursor before the source view mounts and moves focus.
         if (currentFile.value) {
           currentFile.value.muyaIndexCursor = editor.value.getCursorOffset() ?? null
+          const ratio = getCursorViewportAnchor()
+          if (ratio === null) clearModeViewportAnchor()
+          else rememberModeViewportAnchor(currentFile.value.id, 'source', ratio)
+        } else {
+          clearModeViewportAnchor()
         }
         // Capture the block-key caret too (same fresh selection getCursorOffset
         // reads) so the post-handoff undo can restore it — see
@@ -1130,6 +1146,13 @@ const getCursorY = (): number | null => {
   return rects.length ? rects[range.collapsed ? rects.length - 1 : 0].y : null
 }
 
+const getCursorViewportAnchor = (): number | null => {
+  const container = getScrollContainer()
+  const y = getCursorY()
+  if (!container || y == null) return null
+  return getViewportRatio(y, container.getBoundingClientRect().top, container.clientHeight)
+}
+
 // Only the slug-to-element pairing is cached. Positions are not: typing body
 // text moves every later heading without changing the TOC, so a stored offset
 // is stale within a keystroke and the highlight lands a section ahead.
@@ -1183,6 +1206,29 @@ const scrollToCursor = (duration = 300) => {
     const y = getCursorY()
     if (y == null) return
     animatedScrollTo(container, container.scrollTop + y - STANDAR_Y, duration)
+  })
+}
+
+const scrollToCursorAtRatio = (ratio: number) => {
+  nextTick(() => {
+    if (revealingAnchor) return
+    const apply = (): boolean => {
+      const container = getScrollContainer()
+      if (!container) return false
+      const y = getCursorY()
+      if (y == null) return false
+      const rect = container.getBoundingClientRect()
+      const scrollTop = getViewportAnchoredScrollTop(
+        container.scrollTop + y - rect.top,
+        container.clientHeight,
+        container.scrollHeight,
+        ratio
+      )
+      if (scrollTop == null) return false
+      container.scrollTop = scrollTop
+      return true
+    }
+    if (!apply()) requestAnimationFrame(() => apply())
   })
 }
 
@@ -1521,6 +1567,7 @@ const handleFileChange = (payload: unknown) => {
   if (!editor.value) return
   const container = getScrollContainer()
   if (!container) return
+  let sourceViewportRatio: number | null = null
 
   if (typeof newMarkdown === 'string') {
     captureHeadingFolds()
@@ -1562,7 +1609,14 @@ const handleFileChange = (payload: unknown) => {
       editorStore.UPDATE_TOC(editor.value.getTOC())
       // Map the CodeMirror `{ line, ch }` cursor onto a block-key cursor so the
       // WYSIWYG caret lands where the source-mode cursor was (PG2).
-      if (isIndexCursor(muyaIndexCursor)) editor.value.setCursorByOffset(muyaIndexCursor)
+      if (
+        isIndexCursor(muyaIndexCursor) &&
+        editor.value.setCursorByOffset(muyaIndexCursor)
+      ) {
+        sourceViewportRatio = id ? takeModeViewportAnchor(id, 'rendered') : null
+      } else {
+        clearModeViewportAnchor()
+      }
     } else if (isReload) {
       // Keep external disk reloads undoable, restoring the pre-reload document on the first undo.
       if (id) {
@@ -1621,6 +1675,10 @@ const handleFileChange = (payload: unknown) => {
   if (typeof scrollTop === 'number') {
     // The synchronous rebuild and rAF scroll restore finish before paint; hiding here forces a second layout (#5860).
     scrollToCords(scrollTop)
+  } else if (sourceViewportRatio != null) {
+    container.style.visibility = 'visible'
+    container.style.pointerEvents = 'auto'
+    scrollToCursorAtRatio(sourceViewportRatio)
   } else {
     container.style.visibility = 'visible'
     container.style.pointerEvents = 'auto'
