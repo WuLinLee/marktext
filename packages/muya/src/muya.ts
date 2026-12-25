@@ -5,7 +5,7 @@ import type { Listener, TEventListener } from './event/types';
 import type { ILocale } from './i18n/types';
 import type { IReplaceOption, ISearchOption } from './search/types';
 import type { IIndexCursor } from './selection/offsetCursor';
-import type { TSelectionState } from './selection/types';
+import type { ITextSelectionState, TSelectionState } from './selection/types';
 import type { ITocItem } from './state/getTOC';
 import type { IBulletListState, IOrderListState, ITableState, ITaskListState, TState } from './state/types';
 import type { IMuyaOptions, Nullable } from './types';
@@ -1158,17 +1158,61 @@ export class Muya {
      * Read the selection as source-mode line/ch positions without changing the
      * document or undo history. Supply `sourceMarkdown` to translate normalized
      * serialization offsets back to raw source offsets. Returns null when it
-     * cannot be located.
+     * cannot be located. Image selections map to their Markdown syntax start;
+     * table rectangles map to the start of their top-left selected cell.
      */
     getCursorOffset(sourceMarkdown?: string): IIndexCursor | null {
-        const selection = this.editor.selection.getTextSelection();
-        if (!selection)
+        const selectionState = this.editor.selection.getSelectionState();
+        if (!selectionState)
             return null;
+
+        let textSelection: ITextSelectionState;
+        switch (selectionState.kind) {
+            case SelectionType.TEXT: {
+                const selection = this.editor.selection.getTextSelection();
+                if (!selection)
+                    return null;
+                textSelection = createTextSelectionState(selection.anchor, selection.focus);
+                break;
+            }
+            case SelectionType.IMAGE: {
+                const position = {
+                    path: [...selectionState.path],
+                    offset: selectionState.range.start,
+                };
+                textSelection = {
+                    kind: SelectionType.TEXT,
+                    anchor: position,
+                    focus: { ...position, path: [...position.path] },
+                };
+                break;
+            }
+            case SelectionType.TABLE: {
+                const selection = this.editor.selection.getSelection();
+                if (selection?.kind !== SelectionType.TABLE)
+                    return null;
+                const { range, table } = selection.context;
+                const block = table.cellAt(range.startRow, range.startColumn)?.firstContentInDescendant();
+                if (!block)
+                    return null;
+                const position = { path: [...block.path], offset: 0 };
+                textSelection = {
+                    kind: SelectionType.TEXT,
+                    anchor: position,
+                    focus: { ...position, path: [...position.path] },
+                };
+                break;
+            }
+            default: {
+                const exhaustive: never = selectionState;
+                return exhaustive;
+            }
+        }
 
         // Serialize sentinels in a cloned state because the tree has no source-line map.
         const sentinelState = injectStateSentinels(
             this.editor.jsonState.getState(),
-            createTextSelectionState(selection.anchor, selection.focus),
+            textSelection,
         );
         if (!sentinelState)
             return null;

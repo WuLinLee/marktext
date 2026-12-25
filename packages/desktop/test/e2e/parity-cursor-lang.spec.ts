@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import type { Muya } from '@muyajs/core'
 import type { ElectronApplication, Page } from 'playwright'
 import {
   launchWithMarkdown,
@@ -77,6 +78,40 @@ const getCmCursor = (page: Page): Promise<{ line: number; ch: number } | null> =
     return cm && cm.CodeMirror ? cm.CodeMirror.getCursor() : null
   })
 
+type ContentElement = HTMLElement & { __MUYA_BLOCK__: { muya: Muya } }
+
+const selectedKind = (page: Page): Promise<string | null> =>
+  page.evaluate(() => {
+    const content = document.querySelector('.editor-component .mu-content') as ContentElement | null
+    return content?.__MUYA_BLOCK__.muya.getSelection()?.kind ?? null
+  })
+
+const isCmCursorVisible = (page: Page): Promise<boolean> =>
+  page.evaluate(() => {
+    const cm = document.querySelector('.source-code .CodeMirror') as
+      | (Element & {
+        CodeMirror?: {
+          getCursor(): { line: number; ch: number }
+          cursorCoords(
+            position: { line: number; ch: number },
+            mode: 'window'
+          ): { top: number; bottom: number }
+        }
+      })
+      | null
+    const container = document.querySelector<HTMLElement>('.source-code')
+    if (!cm?.CodeMirror || !container) return false
+    const coords = cm.CodeMirror.cursorCoords(cm.CodeMirror.getCursor(), 'window')
+    const viewport = container.getBoundingClientRect()
+    return coords.top >= viewport.top && coords.bottom <= viewport.bottom
+  })
+
+const sourceLineOf = (markdown: string, snippet: string): number => {
+  const index = markdown.indexOf(snippet)
+  if (index < 0) throw new Error(`Missing fixture snippet: ${snippet}`)
+  return markdown.slice(0, index).split('\n').length - 1
+}
+
 test.describe('Parity G7 — WYSIWYG -> source caret sync', () => {
   let app: ElectronApplication
   let page: Page
@@ -103,6 +138,70 @@ test.describe('Parity G7 — WYSIWYG -> source caret sync', () => {
 
     const cursor = await getCmCursor(page)
     expect(cursor).toEqual({ line: 4, ch: 6 })
+  })
+})
+
+test.describe('Parity G7 — object selection source caret sync', () => {
+  const filler = Array.from(
+    { length: 80 },
+    (_, index) => `Filler paragraph ${index + 1}.`
+  ).join('\n\n')
+
+  test('a table rectangle opens at the selected cell and remains visible', async() => {
+    const markdown = `${filler}\n\n| a1 | b1 |\n| --- | --- |\n| a2 | b2 |\n`
+    const { app, page } = await launchWithMarkdown(markdown, {
+      suppressErrorDialog: true,
+      preferences: { language: 'en', autoSave: false }
+    })
+    try {
+      const table = page.locator('.editor-component table')
+      await table.scrollIntoViewIfNeeded()
+      const cells = table.locator('td.mu-table-cell')
+      const start = await cells.nth(2).boundingBox()
+      const end = await cells.nth(3).boundingBox()
+      if (!start || !end) throw new Error('Table cells are not visible')
+      await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 8 })
+      await page.mouse.up()
+      await expect.poll(() => selectedKind(page)).toBe('table')
+
+      await enterSourceMode(page, app)
+      await expect
+        .poll(() => getCmCursor(page))
+        .toEqual({ line: sourceLineOf(markdown, '| a2 | b2 |'), ch: 2 })
+      await expect.poll(() => isCmCursorVisible(page)).toBe(true)
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
+  })
+
+  test('an image selection opens at its markdown syntax and remains visible', async() => {
+    const image = '![alt](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iNDgiPjxyZWN0IHdpZHRoPSIxMjAiIGhlaWdodD0iNDgiIGZpbGw9IiMzNjc3YzgiLz48L3N2Zz4=)'
+    const markdown = `${filler}\n\n${image}\n\nAfter image.\n`
+    const { app, page } = await launchWithMarkdown(markdown, {
+      suppressErrorDialog: true,
+      preferences: { language: 'en', autoSave: false }
+    })
+    try {
+      const renderedImage = page
+        .locator('.editor-component .mu-inline-image .mu-image-container img')
+        .first()
+      await renderedImage.scrollIntoViewIfNeeded()
+      await expect(renderedImage).toBeVisible()
+      await renderedImage.click()
+      await expect.poll(() => selectedKind(page)).toBe('image')
+
+      await enterSourceMode(page, app)
+      await expect
+        .poll(() => getCmCursor(page))
+        .toEqual({ line: sourceLineOf(markdown, '![alt]'), ch: 0 })
+      await expect.poll(() => isCmCursorVisible(page)).toBe(true)
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
   })
 })
 

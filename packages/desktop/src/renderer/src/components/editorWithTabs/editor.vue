@@ -1149,7 +1149,16 @@ const getCursorY = (): number | null => {
 
 const getCursorViewportAnchor = (): number | null => {
   const container = getScrollContainer()
-  const y = getCursorY()
+  const selection = editor.value?.getSelection()
+  const selectionY = selection
+    ? (selection.context.cursorCoords ?? selection.context.selectionCoords)?.top ?? null
+    : null
+  // Object selections have no native caret range; placing their rectangle at
+  // the same viewport ratio keeps tables and images visible after the swap.
+  const y =
+    selection && selection.kind !== SelectionType.TEXT
+      ? selectionY
+      : (getCursorY() ?? selectionY)
   if (!container || y == null) return null
   return getViewportRatio(y, container.getBoundingClientRect().top, container.clientHeight)
 }

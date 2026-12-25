@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Muya } from '../muya';
 import { injectStateSentinels, locateSentinelOffsets, mapCursorToSource } from '../selection/offsetCursor';
 import { createTextSelectionState } from '../selection/state';
-import { SelectionDirection } from '../selection/types';
+import { SelectionDirection, SelectionType } from '../selection/types';
 
 // PARITY (gap PG2 / Phase G — G7): `getCursorOffset` is the READ inverse of
 // `setCursorByOffset`. It maps the live WYSIWYG block-key caret back to a
@@ -153,6 +153,62 @@ describe('muya.getCursorOffset() (Phase G — G7)', () => {
         // Sentinel-free offsets recovered regardless of injection order.
         expect(cursor!.anchor).toEqual({ line: 0, ch: 9 });
         expect(cursor!.focus).toEqual({ line: 0, ch: 2 });
+    });
+
+    it('maps an object-selected image to the start of its source syntax', () => {
+        const muya = bootMuya('intro\n\n![alt](image.png)\n\ntail\n');
+        const paragraph = muya.editor.scrollPage!.find(1)!;
+        if (!paragraph.isParent())
+            throw new Error('Expected image paragraph');
+        const block = paragraph.firstContentInDescendant()!;
+        expect(
+            muya.setSelection({
+                kind: SelectionType.IMAGE,
+                path: block.path,
+                range: { start: 0, end: block.text.length },
+                raw: block.text,
+            }),
+        ).toBe(true);
+
+        expect(muya.getCursorOffset()).toEqual({
+            anchor: { line: 2, ch: 0 },
+            focus: { line: 2, ch: 0 },
+        });
+    });
+
+    it('maps a table rectangle to the top-left selected cell regardless of drag direction', () => {
+        const muya = bootMuya('intro\n\n| a | b |\n| --- | --- |\n| c | d |\n\ntail\n');
+        expect(
+            muya.setSelection({
+                kind: SelectionType.TABLE,
+                tablePath: [1],
+                anchor: { row: 1, column: 1 },
+                focus: { row: 1, column: 0 },
+            }),
+        ).toBe(true);
+
+        expect(muya.getCursorOffset()).toEqual({
+            anchor: { line: 4, ch: 2 },
+            focus: { line: 4, ch: 2 },
+        });
+    });
+
+    it('maps a table rectangle whose selected cells were emptied without losing its row', () => {
+        const muya = bootMuya('intro\n\n| a | b |\n| --- | --- |\n| c | d |\n\ntail\n');
+        expect(
+            muya.setSelection({
+                kind: SelectionType.TABLE,
+                tablePath: [1],
+                anchor: { row: 1, column: 0 },
+                focus: { row: 1, column: 1 },
+            }),
+        ).toBe(true);
+        muya.transact(() => muya.editor.selection.table.emptySelectedCells());
+
+        const cursor = muya.getCursorOffset();
+        expect(cursor).not.toBeNull();
+        expect(cursor!.anchor.line).toBe(4);
+        expect(cursor!.focus.line).toBe(4);
     });
 
     it('returns null when there is no selection', () => {
