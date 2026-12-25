@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Muya } from '../muya';
 import {
     injectSentinels,
+    locateTableCursorPositions,
     mapCursorFromSource,
     resolveSentinelCursor,
 } from '../selection/offsetCursor';
@@ -93,6 +94,26 @@ describe('muya.setCursorByOffset() (PG2)', () => {
         expect(cursor).toEqual({
             anchor: { line: 0, ch: 4 },
             focus: { line: 0, ch: 4 },
+        });
+    });
+
+    it('locates a normalized table cursor by table, row, column and cell offset', () => {
+        const markdown = [
+            'intro',
+            '',
+            '| 文档 | 用途 |',
+            '| --- | --- |',
+            '| 正文 | 说明 |',
+            '',
+        ].join('\n');
+        const positions = locateTableCursorPositions(markdown, {
+            anchor: { line: 2, ch: 4 },
+            focus: { line: 4, ch: 9 },
+        });
+
+        expect(positions).toEqual({
+            anchor: { tableIndex: 0, row: 0, column: 0, offset: 2 },
+            focus: { tableIndex: 0, row: 1, column: 1, offset: 2 },
         });
     });
 

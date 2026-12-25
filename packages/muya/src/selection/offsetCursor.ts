@@ -50,6 +50,18 @@ interface ITableCellSpan {
     end: number;
 }
 
+export interface ITableCursorPosition {
+    tableIndex: number;
+    row: number;
+    column: number;
+    offset: number;
+}
+
+export interface ITableCursorPositions {
+    anchor: ITableCursorPosition | null;
+    focus: ITableCursorPosition | null;
+}
+
 function _tableCellSpans(line: string): ITableCellSpan[] | null {
     const firstNonSpace = line.search(/\S/);
     const lastNonSpace = line.length - line.trimEnd().length - 1;
@@ -92,6 +104,86 @@ function _isTableDataLine(lines: string[], lineIndex: number): boolean {
     return false;
 }
 
+function _tableCellPosition(
+    line: string,
+    ch: number,
+): { column: number; offset: number } | null {
+    const cells = _tableCellSpans(line);
+    if (!cells)
+        return null;
+
+    const matchedColumn = cells.findIndex(({ end }) => ch <= end);
+    const column = matchedColumn < 0 ? cells.length - 1 : matchedColumn;
+    const cell = cells[column]!;
+    const rawCell = line.slice(cell.start, cell.end);
+    const leadingWhitespace = rawCell.length - rawCell.trimStart().length;
+    const content = rawCell.trim();
+    const relative = Math.min(Math.max(ch - cell.start, 0), rawCell.length);
+    return {
+        column,
+        offset: Math.min(
+            Math.max(relative - leadingWhitespace, 0),
+            content.length,
+        ),
+    };
+}
+
+/**
+ * Resolve cursor endpoints directly to table row/cell coordinates in the
+ * normalized Markdown. Unlike sentinel injection, this does not depend on
+ * re-parsing formatting markers inside a table cell.
+ */
+export function locateTableCursorPositions(
+    markdown: string,
+    cursor: IIndexCursor,
+): ITableCursorPositions | null {
+    if (!cursor.anchor || !cursor.focus)
+        return null;
+
+    const lines = markdown.split('\n');
+    let tableIndex = 0;
+    let anchor: ITableCursorPosition | null = null;
+    let focus: ITableCursorPosition | null = null;
+
+    const locate = (lineIndex: number, ch: number, row: number) => {
+        const position = _tableCellPosition(lines[lineIndex]!, _clampOffset(ch, lines[lineIndex]!.length));
+        return position ? { tableIndex, row, ...position } : null;
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+        if (
+            !_tableCellSpans(lines[i]!)
+            || i + 1 >= lines.length
+            || !_isTableDelimiterLine(lines[i + 1]!)
+        )
+            continue;
+
+        if (cursor.anchor.line === i)
+            anchor = locate(i, cursor.anchor.ch, 0);
+        if (cursor.focus.line === i)
+            focus = locate(i, cursor.focus.ch, 0);
+
+        let row = 1;
+        let lineIndex = i + 2;
+        while (
+            lineIndex < lines.length
+            && _tableCellSpans(lines[lineIndex]!)
+            && !_isTableDelimiterLine(lines[lineIndex]!)
+        ) {
+            if (cursor.anchor.line === lineIndex)
+                anchor = locate(lineIndex, cursor.anchor.ch, row);
+            if (cursor.focus.line === lineIndex)
+                focus = locate(lineIndex, cursor.focus.ch, row);
+            row++;
+            lineIndex++;
+        }
+        tableIndex++;
+        i = lineIndex - 1;
+    }
+
+    return anchor || focus ? { anchor, focus } : null;
+}
+
 // GFM ignores padding whitespace inside a cell. Place its marker in the
 // trimmed cell text so parsing cannot drop it or move it into a separator.
 function _tableInjectionOffset(line: string, ch: number): number | null {
@@ -99,16 +191,13 @@ function _tableInjectionOffset(line: string, ch: number): number | null {
     if (!cells)
         return null;
 
-    const cell = cells.find(({ end }) => ch <= end) ?? cells[cells.length - 1]!;
+    const position = _tableCellPosition(line, ch);
+    if (!position)
+        return null;
+    const cell = cells[position.column]!;
     const rawCell = line.slice(cell.start, cell.end);
     const leadingWhitespace = rawCell.length - rawCell.trimStart().length;
-    const content = rawCell.trim();
-    const relative = Math.min(Math.max(ch - cell.start, 0), rawCell.length);
-    const contentOffset = Math.min(
-        Math.max(relative - leadingWhitespace, 0),
-        content.length,
-    );
-    return cell.start + leadingWhitespace + contentOffset;
+    return cell.start + leadingWhitespace + position.offset;
 }
 
 function _sourceInjectionOffset(

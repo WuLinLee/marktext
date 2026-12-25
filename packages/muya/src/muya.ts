@@ -1,6 +1,7 @@
 import type Content from './block/base/content';
 import type Parent from './block/base/parent';
 import type { IHeadingFoldState } from './block/folding';
+import type Table from './block/gfm/table';
 import type { Listener, TEventListener } from './event/types';
 import type { ILocale } from './i18n/types';
 import type { IReplaceOption, ISearchOption } from './search/types';
@@ -30,6 +31,7 @@ import {
     injectSentinels,
     injectStateSentinels,
     locateSentinelOffsets,
+    locateTableCursorPositions,
     mapCursorFromSource,
     mapCursorToSource,
     resolveSentinelCursor,
@@ -1139,6 +1141,39 @@ export class Muya {
         const normalizedCursor = sourceMarkdown
             ? mapCursorFromSource(sourceMarkdown, cleanMarkdown, indexCursor)
             : indexCursor;
+        const tableCursor = locateTableCursorPositions(cleanMarkdown, normalizedCursor);
+        if (tableCursor?.anchor && tableCursor.focus) {
+            const tables: Table[] = [];
+            scrollPage.depthFirstTraverse((node) => {
+                if (node.blockName === 'table')
+                    tables.push(node as Table);
+            });
+            const anchorCell = tables[tableCursor.anchor.tableIndex]?.cellAt(
+                tableCursor.anchor.row,
+                tableCursor.anchor.column,
+            );
+            const focusCell = tables[tableCursor.focus.tableIndex]?.cellAt(
+                tableCursor.focus.row,
+                tableCursor.focus.column,
+            );
+            const anchorBlock = anchorCell?.firstContentInDescendant();
+            const focusBlock = focusCell?.firstContentInDescendant();
+            if (anchorBlock && focusBlock) {
+                const restored = this.setSelection({
+                    kind: SelectionType.TEXT,
+                    anchor: {
+                        path: [...anchorBlock.path],
+                        offset: tableCursor.anchor.offset,
+                    },
+                    focus: {
+                        path: [...focusBlock.path],
+                        offset: tableCursor.focus.offset,
+                    },
+                });
+                if (restored)
+                    return true;
+            }
+        }
         const sentinelMarkdown = injectSentinels(cleanMarkdown, normalizedCursor);
         if (sentinelMarkdown == null)
             return false;
