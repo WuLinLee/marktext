@@ -64,7 +64,7 @@ export interface ITableCursorPositions {
 
 function _tableCellSpans(line: string): ITableCellSpan[] | null {
     const firstNonSpace = line.search(/\S/);
-    const lastNonSpace = line.length - line.trimEnd().length - 1;
+    const lastNonSpace = line.trimEnd().length - 1;
     const pipes = _pipeOffsets(line);
     if (
         firstNonSpace < 0
