@@ -30,6 +30,7 @@ import {
     injectSentinels,
     injectStateSentinels,
     locateSentinelOffsets,
+    mapCursorFromSource,
     mapCursorToSource,
     resolveSentinelCursor,
 } from './selection/offsetCursor';
@@ -1135,7 +1136,10 @@ export class Muya {
             return false;
 
         const cleanMarkdown = this.getMarkdown();
-        const sentinelMarkdown = injectSentinels(sourceMarkdown ?? cleanMarkdown, indexCursor);
+        const normalizedCursor = sourceMarkdown
+            ? mapCursorFromSource(sourceMarkdown, cleanMarkdown, indexCursor)
+            : indexCursor;
+        const sentinelMarkdown = injectSentinels(cleanMarkdown, normalizedCursor);
         if (sentinelMarkdown == null)
             return false;
 

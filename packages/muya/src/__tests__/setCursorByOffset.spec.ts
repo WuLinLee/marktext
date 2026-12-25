@@ -2,7 +2,11 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Muya } from '../muya';
-import { injectSentinels, resolveSentinelCursor } from '../selection/offsetCursor';
+import {
+    injectSentinels,
+    mapCursorFromSource,
+    resolveSentinelCursor,
+} from '../selection/offsetCursor';
 
 // PARITY (gap PG2): the source-code -> WYSIWYG handoff carries only a
 // CodeMirror `{ line, ch }` index cursor. `setCursorByOffset` reproduces the
@@ -73,6 +77,92 @@ describe('muya.setCursorByOffset() (PG2)', () => {
             // text, so the caret lands at offset 4 of "# Title".
             expect(sel!.anchor.block.text).toBe('# Title');
             expect(sel!.anchor.offset).toBe(4);
+        });
+    });
+
+    it('maps a source cursor from cell padding into the normalized table', () => {
+        const cursor = mapCursorFromSource(
+            '|  文档     | 用途 |\n',
+            '| 文档 | 用途 |\n',
+            {
+                anchor: { line: 0, ch: 5 },
+                focus: { line: 0, ch: 5 },
+            },
+        );
+
+        expect(cursor).toEqual({
+            anchor: { line: 0, ch: 4 },
+            focus: { line: 0, ch: 4 },
+        });
+    });
+
+    it('PG2: restores a cursor in a padded table cell instead of losing its row', async () => {
+        const source = [
+            'intro',
+            '',
+            '| 文档                     | 用途                     | 何时阅读                     | 状态                     |',
+            '| ------------------------ | ------------------------ | ---------------------------- | ------------------------ |',
+            '| 正文                     | 说明                     | 阅读                         | 状态                     |',
+            '',
+        ].join('\n');
+        const muya = bootMuya(source);
+        const sourceLine = 2;
+        const header = source.split('\n')[sourceLine]!;
+        const afterText = header.indexOf('文档') + '文档'.length;
+        const afterFirstPipe = header.indexOf('|', 1) + 1;
+        const beforeLastPipe = header.lastIndexOf('|');
+
+        const cases = [
+            { ch: afterText, text: '文档', offset: 2 },
+            { ch: afterText + 8, text: '文档', offset: 2 },
+            { ch: afterFirstPipe, text: '用途', offset: 0 },
+            { ch: beforeLastPipe, text: '状态', offset: 2 },
+        ];
+        for (const example of cases) {
+            const restored = muya.setCursorByOffset({
+                anchor: { line: sourceLine, ch: example.ch },
+                focus: { line: sourceLine, ch: example.ch },
+            }, source);
+            expect(restored).toBe(true);
+            await vi.waitFor(() => {
+                const selection = muya.editor.selection.getTextSelection();
+                expect(selection).not.toBeNull();
+                expect(selection!.anchor.block.text).toBe(example.text);
+                expect(selection!.anchor.offset).toBe(example.offset);
+                expect(selection!.focus.block.text).toBe(example.text);
+                expect(selection!.focus.offset).toBe(example.offset);
+            });
+        }
+        expect(muya.getMarkdown()).not.toContain('mUyAcUrSoR');
+    });
+
+    it('PG2: keeps a cross-cell table selection when its endpoints sit in padding', async () => {
+        const source = [
+            'intro',
+            '',
+            '| 文档                     | 用途                     | 状态                     |',
+            '| ------------------------ | ------------------------ | ------------------------ |',
+            '| 正文                     | 说明                     | 完成                     |',
+            '',
+        ].join('\n');
+        const muya = bootMuya(source);
+        const line = 2;
+        const header = source.split('\n')[line]!;
+        const anchorCh = header.indexOf('文档') + '文档'.length;
+        const focusCh = header.indexOf('状态') + '状态'.length + 8;
+
+        expect(muya.setCursorByOffset({
+            anchor: { line, ch: anchorCh },
+            focus: { line, ch: focusCh },
+        }, source)).toBe(true);
+
+        await vi.waitFor(() => {
+            const selection = muya.editor.selection.getTextSelection();
+            expect(selection).not.toBeNull();
+            expect(selection!.anchor.block.text).toBe('文档');
+            expect(selection!.anchor.offset).toBe(2);
+            expect(selection!.focus.block.text).toBe('状态');
+            expect(selection!.focus.offset).toBe(2);
         });
     });
 

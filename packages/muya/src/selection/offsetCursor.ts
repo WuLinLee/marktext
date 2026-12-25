@@ -29,6 +29,113 @@ function _clampOffset(offset: number, length: number): number {
     return Math.min(Math.max(offset, 0), length);
 }
 
+function _pipeOffsets(line: string): number[] {
+    const offsets: number[] = [];
+    let backslashes = 0;
+    for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (char === '\\') {
+            backslashes++;
+            continue;
+        }
+        if (char === '|' && backslashes % 2 === 0)
+            offsets.push(i);
+        backslashes = 0;
+    }
+    return offsets;
+}
+
+interface ITableCellSpan {
+    start: number;
+    end: number;
+}
+
+function _tableCellSpans(line: string): ITableCellSpan[] | null {
+    const firstNonSpace = line.search(/\S/);
+    const lastNonSpace = line.length - line.trimEnd().length - 1;
+    const pipes = _pipeOffsets(line);
+    if (
+        firstNonSpace < 0
+        || pipes.length < 2
+        || pipes[0] !== firstNonSpace
+        || pipes[pipes.length - 1] !== lastNonSpace
+    )
+        return null;
+
+    return pipes.slice(1).map((pipe, index) => ({
+        start: pipes[index]! + 1,
+        end: pipe,
+    }));
+}
+
+function _isTableDelimiterLine(line: string): boolean {
+    const cells = _tableCellSpans(line);
+    return !!cells && cells.length > 0 && cells.every(({ start, end }) =>
+        /^:?-+:?$/.test(line.slice(start, end).trim()),
+    );
+}
+
+function _isTableDataLine(lines: string[], lineIndex: number): boolean {
+    const cells = _tableCellSpans(lines[lineIndex]!);
+    if (!cells || _isTableDelimiterLine(lines[lineIndex]!))
+        return false;
+
+    if (lineIndex + 1 < lines.length && _isTableDelimiterLine(lines[lineIndex + 1]!))
+        return true;
+
+    for (let i = lineIndex - 1; i >= 0; i--) {
+        if (!_tableCellSpans(lines[i]!))
+            return false;
+        if (_isTableDelimiterLine(lines[i]!))
+            return true;
+    }
+    return false;
+}
+
+// GFM ignores padding whitespace inside a cell. Place its marker in the
+// trimmed cell text so parsing cannot drop it or move it into a separator.
+function _tableInjectionOffset(line: string, ch: number): number | null {
+    const cells = _tableCellSpans(line);
+    if (!cells)
+        return null;
+
+    const cell = cells.find(({ end }) => ch <= end) ?? cells[cells.length - 1]!;
+    const rawCell = line.slice(cell.start, cell.end);
+    const leadingWhitespace = rawCell.length - rawCell.trimStart().length;
+    const content = rawCell.trim();
+    const relative = Math.min(Math.max(ch - cell.start, 0), rawCell.length);
+    const contentOffset = Math.min(
+        Math.max(relative - leadingWhitespace, 0),
+        content.length,
+    );
+    return cell.start + leadingWhitespace + contentOffset;
+}
+
+function _sourceInjectionOffset(
+    lines: string[],
+    lineIndex: number,
+    ch: number,
+): number {
+    const line = lines[lineIndex]!;
+    const clamped = _clampOffset(ch, line.length);
+    if (!_isTableDataLine(lines, lineIndex))
+        return clamped;
+    return _tableInjectionOffset(line, clamped) ?? clamped;
+}
+
+function _insertSentinels(
+    line: string,
+    insertions: { offset: number; sentinel: string }[],
+): string {
+    let result = '';
+    let previous = 0;
+    for (const { offset, sentinel } of insertions) {
+        result += line.slice(previous, offset) + sentinel;
+        previous = offset;
+    }
+    return result + line.slice(previous);
+}
+
 // Return null when either source line no longer exists.
 export function injectSentinels(
     markdown: string,
@@ -51,23 +158,29 @@ export function injectSentinels(
     const focusCh = _clampOffset(focus.ch, focusText.length);
 
     if (anchor.line === focus.line) {
-        const min = Math.min(anchorCh, focusCh);
-        const max = Math.max(anchorCh, focusCh);
-        const first = anchorText.substring(0, min);
-        const middle = anchorText.substring(min, max);
-        const last = anchorText.substring(max);
-        lines[anchor.line]
-            = first
-                + (anchorCh <= focusCh ? ANCHOR_SENTINEL : FOCUS_SENTINEL)
-                + middle
-                + (anchorCh <= focusCh ? FOCUS_SENTINEL : ANCHOR_SENTINEL)
-                + last;
+        const anchorOffset = _sourceInjectionOffset(lines, anchor.line, anchorCh);
+        const focusOffset = _sourceInjectionOffset(lines, focus.line, focusCh);
+        const anchorInsertion = { offset: anchorOffset, sentinel: ANCHOR_SENTINEL };
+        const focusInsertion = { offset: focusOffset, sentinel: FOCUS_SENTINEL };
+        const forward = anchorOffset === focusOffset
+            ? anchorCh <= focusCh
+            : anchorOffset < focusOffset;
+        lines[anchor.line] = _insertSentinels(
+            anchorText,
+            forward ? [anchorInsertion, focusInsertion] : [focusInsertion, anchorInsertion],
+        );
     }
     else {
-        lines[anchor.line]
-            = anchorText.substring(0, anchorCh) + ANCHOR_SENTINEL + anchorText.substring(anchorCh);
-        lines[focus.line]
-            = focusText.substring(0, focusCh) + FOCUS_SENTINEL + focusText.substring(focusCh);
+        const anchorOffset = _sourceInjectionOffset(lines, anchor.line, anchorCh);
+        const focusOffset = _sourceInjectionOffset(lines, focus.line, focusCh);
+        lines[anchor.line] = _insertSentinels(
+            anchorText,
+            [{ offset: anchorOffset, sentinel: ANCHOR_SENTINEL }],
+        );
+        lines[focus.line] = _insertSentinels(
+            focusText,
+            [{ offset: focusOffset, sentinel: FOCUS_SENTINEL }],
+        );
     }
 
     return lines.join('\n');
@@ -235,6 +348,51 @@ function _offsetAtLineCol(markdown: string, position: IIndexPosition): number {
     return lineStart + Math.min(Math.max(ch, 0), lineLength);
 }
 
+function _mapCursorBetweenMarkdown(
+    fromMarkdown: string,
+    toMarkdown: string,
+    cursor: IIndexCursor,
+): IIndexCursor {
+    if (fromMarkdown === toMarkdown)
+        return cursor;
+
+    const changes = diff(fromMarkdown, toMarkdown);
+    const mapOffset = (target: number): number => {
+        const bounded = Math.min(Math.max(target, 0), fromMarkdown.length);
+        let fromOffset = 0;
+        let toOffset = 0;
+        for (const [operation, text] of changes) {
+            const length = text.length;
+            if (operation === 0) {
+                if (bounded < fromOffset + length)
+                    return toOffset + bounded - fromOffset;
+                fromOffset += length;
+                toOffset += length;
+            }
+            else if (operation === -1) {
+                if (bounded < fromOffset + length)
+                    return toOffset;
+                fromOffset += length;
+            }
+            else if (operation === 1) {
+                toOffset += length;
+            }
+        }
+        return toOffset;
+    };
+    const mapPosition = (position: IIndexPosition | null): IIndexPosition | null => {
+        if (!position)
+            return null;
+        const targetOffset = mapOffset(_offsetAtLineCol(fromMarkdown, position));
+        return _lineColAt(toMarkdown, targetOffset);
+    };
+
+    return {
+        anchor: mapPosition(cursor.anchor),
+        focus: mapPosition(cursor.focus),
+    };
+}
+
 /**
  * Translate a cursor from the normalized Markdown produced by the WYSIWYG
  * serializer back to the original source text. Consecutive blank lines (and
@@ -245,44 +403,20 @@ export function mapCursorToSource(
     sourceMarkdown: string,
     cursor: IIndexCursor,
 ): IIndexCursor {
-    if (normalizedMarkdown === sourceMarkdown)
-        return cursor;
+    return _mapCursorBetweenMarkdown(normalizedMarkdown, sourceMarkdown, cursor);
+}
 
-    const changes = diff(normalizedMarkdown, sourceMarkdown);
-    const mapOffset = (target: number): number => {
-        const bounded = Math.min(Math.max(target, 0), normalizedMarkdown.length);
-        let normalizedOffset = 0;
-        let sourceOffset = 0;
-        for (const [operation, text] of changes) {
-            const length = text.length;
-            if (operation === 0) {
-                if (bounded < normalizedOffset + length)
-                    return sourceOffset + bounded - normalizedOffset;
-                normalizedOffset += length;
-                sourceOffset += length;
-            }
-            else if (operation === -1) {
-                if (bounded < normalizedOffset + length)
-                    return sourceOffset;
-                normalizedOffset += length;
-            }
-            else if (operation === 1) {
-                sourceOffset += length;
-            }
-        }
-        return sourceOffset;
-    };
-    const mapPosition = (position: IIndexPosition | null): IIndexPosition | null => {
-        if (!position)
-            return null;
-        const sourceOffset = mapOffset(_offsetAtLineCol(normalizedMarkdown, position));
-        return _lineColAt(sourceMarkdown, sourceOffset);
-    };
-
-    return {
-        anchor: mapPosition(cursor.anchor),
-        focus: mapPosition(cursor.focus),
-    };
+/**
+ * Translate a source-mode cursor into the normalized Markdown parsed by the
+ * WYSIWYG engine. Source files may contain whitespace or spacing that the
+ * serializer does not preserve at the same offsets.
+ */
+export function mapCursorFromSource(
+    sourceMarkdown: string,
+    normalizedMarkdown: string,
+    cursor: IIndexCursor,
+): IIndexCursor {
+    return _mapCursorBetweenMarkdown(sourceMarkdown, normalizedMarkdown, cursor);
 }
 
 function _findOffsetInMarkdown(

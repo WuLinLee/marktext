@@ -49,7 +49,7 @@ jobs:
         run: pnpm -C packages/desktop exec vitest run test/unit/specs/favorites.spec.ts
 
       - name: Run cursor handoff unit tests
-        run: pnpm -C packages/muya exec vitest run src/__tests__/getCursorOffset.spec.ts
+        run: pnpm -C packages/muya exec vitest run src/__tests__/getCursorOffset.spec.ts src/__tests__/setCursorByOffset.spec.ts
 
       - name: Build Windows x64 installer
         run: pnpm run build:win:x64

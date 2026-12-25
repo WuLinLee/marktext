@@ -5,6 +5,7 @@ import {
   launchWithMarkdown,
   waitForMenuReady,
   enterSourceMode,
+  exitSourceMode,
   sendIpcToRenderer,
   focusEditor,
   typeIntoEditor,
@@ -106,6 +107,35 @@ const isCmCursorVisible = (page: Page): Promise<boolean> =>
     return coords.top >= viewport.top && coords.bottom <= viewport.bottom
   })
 
+const getWysiwygTextCursor = (page: Page): Promise<{
+  anchorText: string
+  anchorOffset: number
+  focusText: string
+  focusOffset: number
+} | null> =>
+  page.evaluate(() => {
+    const content = document.querySelector('.editor-component .mu-content') as ContentElement | null
+    const selection = content?.__MUYA_BLOCK__.muya.getSelection()
+    if (!selection || selection.kind !== 'text') return null
+    return {
+      anchorText: selection.anchor.block.text,
+      anchorOffset: selection.anchor.offset,
+      focusText: selection.focus.block.text,
+      focusOffset: selection.focus.offset
+    }
+  })
+
+const isWysiwygCursorVisible = (page: Page): Promise<boolean> =>
+  page.evaluate(() => {
+    const content = document.querySelector('.editor-component .mu-content') as ContentElement | null
+    const root = document.querySelector<HTMLElement>('.editor-component')
+    const selection = content?.__MUYA_BLOCK__.muya.getSelection()
+    const coords = selection?.context.cursorCoords ?? selection?.context.selectionCoords
+    if (!root || !coords) return false
+    const viewport = root.getBoundingClientRect()
+    return coords.top >= viewport.top && coords.bottom <= viewport.bottom
+  })
+
 const sourceLineOf = (markdown: string, snippet: string): number => {
   const index = markdown.indexOf(snippet)
   if (index < 0) throw new Error(`Missing fixture snippet: ${snippet}`)
@@ -198,6 +228,62 @@ test.describe('Parity G7 — object selection source caret sync', () => {
         .poll(() => getCmCursor(page))
         .toEqual({ line: sourceLineOf(markdown, '![alt]'), ch: 0 })
       await expect.poll(() => isCmCursorVisible(page)).toBe(true)
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
+  })
+})
+
+test.describe('Parity G7 — source caret returns to padded table cells', () => {
+  test('a caret after padded header text returns to that cell and stays visible', async() => {
+    const filler = Array.from(
+      { length: 80 },
+      (_, index) => `Filler paragraph ${index + 1}.`
+    ).join('\n\n')
+    const table = [
+      `| ${'文档'.padEnd(50)} | ${'用途'.padEnd(70)} | ${'何时阅读'.padEnd(60)} | ${'状态'.padEnd(40)} |`,
+      `| ${'-'.repeat(50)} | ${'-'.repeat(70)} | ${'-'.repeat(60)} | ${'-'.repeat(40)} |`,
+      `| ${'正文'.padEnd(50)} | ${'说明'.padEnd(70)} | ${'阅读'.padEnd(60)} | ${'状态'.padEnd(40)} |`
+    ].join('\n')
+    const markdown = `${filler}\n\n${table}\n\nTail after table.\n`
+    const { app, page } = await launchWithMarkdown(markdown, {
+      suppressErrorDialog: true,
+      preferences: { language: 'en', autoSave: false }
+    })
+    try {
+      await enterSourceMode(page, app)
+      const position = await page.evaluate(() => {
+        const element = document.querySelector('.source-code .CodeMirror') as
+          | (Element & {
+            CodeMirror?: {
+              getValue(): string
+              focus(): void
+              setCursor(position: { line: number; ch: number }): void
+            }
+          })
+          | null
+        const cm = element?.CodeMirror
+        if (!cm) return null
+        const lines = cm.getValue().split('\n')
+        const line = lines.findIndex(value => value.includes('| 文档'))
+        if (line < 0) return null
+        const ch = lines[line]!.indexOf('文档') + '文档'.length
+        cm.focus()
+        cm.setCursor({ line, ch })
+        return { line, ch }
+      })
+      expect(position).not.toBeNull()
+      await page.waitForTimeout(150)
+
+      await exitSourceMode(page, app)
+      await expect.poll(() => getWysiwygTextCursor(page)).toEqual({
+        anchorText: '文档',
+        anchorOffset: 2,
+        focusText: '文档',
+        focusOffset: 2
+      })
+      await expect.poll(() => isWysiwygCursorVisible(page)).toBe(true)
       await expectNoRendererErrors(app)
     } finally {
       await app.close()
