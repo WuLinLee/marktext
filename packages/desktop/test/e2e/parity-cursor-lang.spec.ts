@@ -118,9 +118,9 @@ const getWysiwygTextCursor = (page: Page): Promise<{
     const selection = content?.__MUYA_BLOCK__.muya.getSelection()
     if (!selection || selection.kind !== 'text') return null
     return {
-      anchorText: selection.anchor.block.text,
+      anchorText: selection.context.anchorBlock.text,
       anchorOffset: selection.anchor.offset,
-      focusText: selection.focus.block.text,
+      focusText: selection.context.focusBlock.text,
       focusOffset: selection.focus.offset
     }
   })
